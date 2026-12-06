@@ -45,7 +45,8 @@ input{font:inherit;color:inherit}
 /* üst bar */
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;margin:0 -18px 16px;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;background:rgba(10,12,17,.72);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
 .brand{font-family:var(--gf);font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px;letter-spacing:-.02em}
-.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#ff6b4a,#7c6cff);box-shadow:0 8px 22px -8px rgba(255,107,74,.7),inset 0 1px 0 rgba(255,255,255,.3);font-size:16px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0a0c11;box-shadow:0 8px 22px -8px rgba(124,108,255,.7);overflow:hidden}
+.logo img{display:block;width:100%;height:100%}
 .logo b{display:inline-block;animation:flick 2.4s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes flick{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.1)}}
 .iconbtn{width:40px;height:40px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:15px;display:grid;place-items:center;transition:background .2s,transform .15s}
@@ -285,47 +286,21 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
 
 <div class="wrap">
   <header class="topbar">
-    <div class="brand"><span class="logo"><b>🔥</b></span>Seri</div>
+    <div class="brand"><span class="logo"><img src="icon-192.png" alt=""></span>Seri</div>
     <button class="iconbtn" id="soundBtn" title="Ses">🔊</button>
   </header>
-
-  <section class="player">
-    <div class="emblem" id="mascot">
-      <svg viewBox="0 0 80 80"><defs><linearGradient id="xpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><circle class="et" cx="40" cy="40" r="34"/><circle class="ep" id="xpring" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg>
-      <div class="elv"><small>LVL</small><span id="lvl">1</span></div>
-    </div>
-    <div class="bubble" id="bubble"></div>
-    <div class="pinfo">
-      <div class="prow">
-        <div class="ptitle">Profil</div>
-        <div class="todaytxt" id="today"></div>
-      </div>
-      <div class="xpwrap"><div class="xpbar" id="xpbar"></div></div>
-      <div class="xptext" id="xptext"></div>
-    </div>
-  </section>
 
   <div class="sechead" id="secHead"><h2>Seriler</h2></div>
   <div class="grid" id="grid"></div>
 
   <div class="empty" id="empty" hidden>
     <div class="big">🌱</div>
-    <h2>İlk serini başlat</h2>
+    <h2 id="emptyTitle">İlk serini başlat</h2>
     <p>Bir alışkanlık ekle. Önce 7 gün, sonra 14, 21 ve en sonunda 40 günlük Efsane bölümü açılır.</p>
     <button class="btn" data-open-add>Alışkanlık ekle</button>
   </div>
 
-  <footer>
-    Kişisel alışkanlıklar bu tarayıcıda, grup alışkanlıkları bulutta saklanır. Ara sıra yedek al.
-    <div class="fbtns">
-      <button id="exportBtn">⬇️ Yedekle</button>
-      <button id="importBtn">⬆️ Geri yükle</button>
-      <input type="file" id="importFile" accept="application/json" hidden>
-    </div>
-  </footer>
 </div>
-
-<button class="fab" data-open-add title="Alışkanlık ekle">+</button>
 
 <!-- ekleme -->
 <div class="modal" id="addModal">
@@ -679,23 +654,14 @@ function allViews(){
 
 function render(){
   const t=today();
-  $('#lvl').textContent=S.level;
-  $('#xpbar').style.width=Math.min(100,S.xp/need(S.level)*100)+'%';
-  $('#xpring').style.strokeDashoffset=213.6*(1-Math.min(1,S.xp/need(S.level)));
-  $('#xptext').textContent=`${S.xp} / ${need(S.level)} XP · sonraki seviyeye ${need(S.level)-S.xp}`;
   $('#soundBtn').textContent=S.sound===false?'🔇':'🔊';
   const views=allViews();
-  const active=views.filter(h=>!h.loading&&!h.mastered);
-  const doneN=active.filter(h=>h.lastDate===t).length;
-  $('#today').textContent=active.length?`Bugün ${doneN}/${active.length} ✓`:'';
-  const m=$('#mascot');
-  m.classList.toggle('happy',active.length>0&&doneN===active.length);
-  m.classList.toggle('sleepy',active.length>0&&doneN===0);
 
   const g=$('#grid');
   $('#secHead').hidden=!views.length;
-  if(!views.length){g.innerHTML='';$('#empty').hidden=false;return}
-  $('#empty').hidden=true;
+  $('#empty').hidden=false;
+  $('#emptyTitle').textContent=views.length?'Yeni seri başlat':'İlk serini başlat';
+  if(!views.length){g.innerHTML='';return}
   g.innerHTML=views.map(h=>h.loading?loadingCard(h):cardHTML(h,t)).join('');
   views.forEach(h=>{if(!h.loading)seen.add(h.id)});
   fresh=null;
@@ -1030,36 +996,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 
 $('#soundBtn').onclick=()=>{S.sound=S.sound===false;save();render();if(S.sound)ding([660])};
 
-let bt;
-$('#mascot').onclick=()=>{
-  const m=$('#mascot'),b=$('#bubble');
-  m.classList.remove('wiggle');void m.offsetWidth;m.classList.add('wiggle');
-  setTimeout(()=>m.classList.remove('wiggle'),500);
-  b.textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
-  b.classList.add('show');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),1800);
-  ding([880]);
-};
-
-$('#exportBtn').onclick=()=>{
-  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`seri-yedek-${today()}.json`;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$('#importBtn').onclick=()=>$('#importFile').click();
-$('#importFile').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const d=JSON.parse(r.result);if(!Array.isArray(d.habits))throw 0;
-      Object.keys(G).forEach(unwatch);
-      S=d;S.groups=S.groups||[];S.gseen=S.gseen||{};save();seen.clear();audit();
-      if(fb)S.groups.forEach(watch);
-      render();toast('Yedek yüklendi ✅');
-    }catch(err){toast('Bu dosya geçerli bir yedek değil')}
-  };
-  r.readAsText(f);e.target.value='';
-};
 
 /* gün değişince kontrol */
 let lastDay=today();

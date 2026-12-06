@@ -297,10 +297,12 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
     <div class="big">🌱</div>
     <h2 id="emptyTitle">İlk serini başlat</h2>
     <p>Bir alışkanlık ekle. Önce 7 gün, sonra 14, 21 ve en sonunda 40 günlük Efsane bölümü açılır.</p>
-    <button class="btn" data-open-add>Alışkanlık ekle</button>
+    <button class="btn" data-open-add>Yeni seri başlat</button>
   </div>
 
 </div>
+
+<button class="fab" id="fab" data-open-add title="Yeni seri başlat" aria-label="Yeni seri başlat" hidden>+</button>
 
 <!-- ekleme -->
 <div class="modal" id="addModal">
@@ -659,8 +661,8 @@ function render(){
 
   const g=$('#grid');
   $('#secHead').hidden=!views.length;
-  $('#empty').hidden=false;
-  $('#emptyTitle').textContent=views.length?'Yeni seri başlat':'İlk serini başlat';
+  $('#empty').hidden=!!views.length;
+  $('#fab').hidden=!views.length;
   if(!views.length){g.innerHTML='';return}
   g.innerHTML=views.map(h=>h.loading?loadingCard(h):cardHTML(h,t)).join('');
   views.forEach(h=>{if(!h.loading)seen.add(h.id)});

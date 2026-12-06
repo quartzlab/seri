@@ -256,6 +256,29 @@ footer .fbtns{display:flex;gap:8px;justify-content:center;margin-top:12px}
 footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
 
 /* mobil */
+/* v5: düzen ve kullanılabilirlik */
+.card{padding:16px 16px 14px}
+.path{margin:16px 4px 24px}
+.act{display:flex;align-items:center;gap:8px}
+.donebar{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:14px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.22);color:#34d399;font-weight:600;font-size:14px;font-family:var(--gf)}
+.undo2{min-height:46px;padding:0 16px;border-radius:14px;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600;transition:background .2s}
+.undo2:active{transform:scale(.97)}
+.secmeta{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.secmeta b{color:var(--ink);font-weight:700}
+.fab{transition:transform .35s var(--spring),opacity .25s}
+.fab.away{transform:translateY(140%);opacity:0;pointer-events:none}
+.iconbtn svg{width:18px;height:18px;color:var(--muted)}
+.stagesline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:20px 2px 0;font-size:12.5px;color:var(--muted)}
+.stagesline b{color:var(--ink);font-weight:600}
+.sheetfoot{position:sticky;bottom:-22px;z-index:2;margin:6px -22px -22px;padding:16px 22px 22px;background:linear-gradient(180deg,rgba(17,19,25,0),#111319 32%)}
+.heat{max-width:320px}
+.drow{flex-wrap:wrap}
+.drow .btn{flex:1 1 130px;white-space:nowrap}
+@media (min-width:760px){.fab{right:calc((100vw - 560px)/2 - 82px)}}
+@media (hover:hover){.undo2:hover{background:rgba(255,255,255,.1);color:var(--ink)}}
+@media (max-width:600px){
+  .sheetfoot{bottom:calc(-22px - env(safe-area-inset-bottom));margin:6px -18px calc(-22px - env(safe-area-inset-bottom));padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+}
 @media (max-width:600px){
   .wrap{padding:0 14px calc(110px + env(safe-area-inset-bottom))}
   .topbar{margin:0 -14px 12px;padding-left:14px;padding-right:14px}
@@ -268,7 +291,8 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
   .modal{align-items:flex-end;padding:0}
   .sheet{max-width:none;border-radius:24px 24px 0 0;border-bottom:none;padding:28px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;animation:sheetUp .38s var(--ease)}
   .sheet::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.18)}
-  .egrid{grid-template-columns:repeat(6,1fr)}
+  .egrid{grid-template-columns:repeat(8,1fr);gap:5px}
+  .egrid button{font-size:18px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .fab{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
   .check{padding:15px}
@@ -287,10 +311,10 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
 <div class="wrap">
   <header class="topbar">
     <div class="brand"><span class="logo"><img src="icon-192.png" alt=""></span>Seri</div>
-    <button class="iconbtn" id="soundBtn" title="Ses">🔊</button>
+    <button class="iconbtn" id="soundBtn" title="Ses" aria-label="Sesi aç/kapat"></button>
   </header>
 
-  <div class="sechead" id="secHead"><h2>Seriler</h2></div>
+  <div class="sechead" id="secHead"><h2>Seriler</h2><span class="secmeta" id="secMeta"></span></div>
   <div class="grid" id="grid"></div>
 
   <div class="empty" id="empty" hidden>
@@ -307,12 +331,14 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
 <!-- ekleme -->
 <div class="modal" id="addModal">
   <div class="sheet">
-    <button class="x" data-close>✕</button>
-    <h3>Yeni alışkanlık</h3>
+    <button class="x" data-close aria-label="Kapat">✕</button>
+    <h3 id="addTitle">Yeni alışkanlık</h3>
     <div class="seg2" id="kindSeg">
       <button data-kind="solo" class="sel">🙋 Sadece ben</button>
       <button data-kind="group">👥 Arkadaşlarla</button>
     </div>
+    <label class="lbl">Adı</label>
+    <input class="inp" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
     <div id="groupOpts" hidden>
       <label class="lbl">Takma adın</label>
       <input class="inp" id="gNick" maxlength="20" placeholder="ör. Murat" autocomplete="off">
@@ -322,14 +348,12 @@ footer button{font-weight:500;font-size:13px;padding:8px 14px;border-radius:10px
         <button data-mode="shared"><b>🤝 Ortak seri</b><small>Gün ancak herkes yapınca sayılır. Biri kaçırırsa grup bölümü baştan başlar.</small></button>
       </div>
     </div>
-    <label class="lbl">Adı</label>
-    <input class="inp" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
     <label class="lbl">Simge</label>
     <div class="egrid" id="eGrid"></div>
     <label class="lbl">Renk</label>
     <div class="cgrid" id="cGrid"></div>
-    <div class="stagesinfo" id="stagesInfo"></div>
-    <button class="btn full" id="addBtn">Seriyi başlat</button>
+    <div class="stagesline" id="stagesInfo">Bölümler: <b>7</b> → <b>14</b> → <b>21</b> → <b>40 gün</b></div>
+    <div class="sheetfoot"><button class="btn full" id="addBtn">Seriyi başlat</button></div>
   </div>
 </div>
 
@@ -654,10 +678,32 @@ function allViews(){
   return v;
 }
 
+const IC={
+  check:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'
+};
+const TR_AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const fmtDate=k=>{if(!k)return '';const[y,m,d]=k.split('-').map(Number);return `${d} ${TR_AY[m-1]} ${y}`};
+/* sıralama: bugün yapılacaklar üstte, tamamlananlar altta; işaretleyince kart yerinden zıplamasın diye sıra yalnızca liste değişince yenilenir */
+let orderKey='',orderIds=[];
+function ordered(views,t){
+  const key=views.map(v=>v.id+(v.loading?'~':'')).sort().join('|')+'@'+t;
+  if(key!==orderKey){
+    const rank=h=>h.loading?3:h.mastered?2:(h.lastDate===t?1:0);
+    orderIds=views.map((h,i)=>[h,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0].id);
+    orderKey=key;
+  }
+  const pos=new Map(orderIds.map((id,i)=>[id,i]));
+  return views.slice().sort((a,b)=>(pos.get(a.id)??999)-(pos.get(b.id)??999));
+}
+
 function render(){
   const t=today();
-  $('#soundBtn').textContent=S.sound===false?'🔇':'🔊';
-  const views=allViews();
+  $('#soundBtn').innerHTML=S.sound===false?IC.mute:IC.sound;
+  const views=ordered(allViews(),t);
+  const act=views.filter(h=>!h.loading&&!h.mastered);
+  $('#secMeta').innerHTML=act.length?`Bugün <b>${act.filter(h=>h.lastDate===t).length}</b>/${act.length}`:'';
 
   const g=$('#grid');
   $('#secHead').hidden=!views.length;
@@ -702,18 +748,10 @@ function cardHTML(h,t){
     return `<div class="seg"><i style="width:${fill}%"></i></div>`+node;
   }).join('');
 
-  let dots='';
-  for(let d=0;d<st.days;d++){
-    const on=d<prog;
-    const nw=on&&fresh===h.id&&d===prog-1;
-    dots+=`<i class="dot ${on?'on':''} ${nw?'new':''}"></i>`;
-  }
-
   let action;
-  if(h.mastered) action=`<div class="mbadge"><b>👑</b> Efsane! 40 günlük seriyi ${h.shared?'birlikte ':''}bitirdiniz</div>`;
+  if(h.mastered) action=`<div class="mbadge"><b>👑</b> Efsane! 40 günlük seriyi ${h.shared?'birlikte bitirdiniz':'bitirdin'}</div>`;
   else if(doneToday){
-    action=`<button class="check ok" disabled>✓ ${h.group?'Sen tamam!':'Bugün tamam!'}</button>`;
-    if(!h.group&&h.undo)action+=`<button class="undo" data-undo="${h.id}">geri al</button>`;
+    action=`<div class="act"><div class="donebar">${IC.check}${h.group?'Sen bugün tamamladın':'Bugün tamamlandı'}</div>${!h.group&&h.undo?`<button class="undo2" data-undo="${h.id}">Geri al</button>`:''}</div>`;
     if(h.shared){
       const waiting=Object.values(h.members).filter(m=>m.lastDate!==t).map(m=>m.nick);
       action+=`<div class="wait">${waiting.length?`⏳ Bekleniyor: ${waiting.slice(0,3).map(esc).join(', ')}${waiting.length>3?` +${waiting.length-3}`:''}`:'🤝 Herkes tamam! Gün sayıldı'}</div>`;
@@ -721,20 +759,19 @@ function cardHTML(h,t){
   }
   else action=`<button class="check" ${chk}="${h.id}">Bugünü tamamla <span>+${10+5*idx} XP</span></button>`;
 
-  const sub=h.mastered?`👑 Ustalaştın${h.rounds?` · ${h.rounds+1}. tur`:''}`:`${st.icon} ${st.name} · <span class="fl">🔥 ${h.streak||0} gün</span>`;
+  const sub=h.mastered?`Efsane · 40 gün tamamlandı${h.rounds?` · ${h.rounds+1}. tur`:''}`:`${st.icon} ${st.name} · ${h.streak?`<span class="fl">${h.streak} gün seri</span>`:'Seri yeni başlıyor'}`;
   const tag=h.group?`<span class="gtag">${h.shared?'🤝 Ortak seri':'👥 Grup'}</span>`:'';
 
   return `<div class="card ${enter} ${doneToday?'done':''} ${h.mastered?'master':''}" style="--hc:${esc(h.color)}">${tag}
     <div class="top" ${det}="${h.id}">
       <div class="emoji">${esc(h.emoji)}</div>
       <div class="info"><div class="name">${esc(h.name)}</div><div class="sub">${sub}</div></div>
-      <div class="ring">
+      <div class="ring" aria-label="${prog} / ${st.days} gün">
         <svg width="58" height="58"><circle class="tr" cx="29" cy="29" r="${r}"/><circle class="pr" cx="29" cy="29" r="${r}" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg>
         <div class="num">${prog}<small>/${st.days}</small></div>
       </div>
     </div>
     <div class="path">${path}</div>
-    <div class="dots">${dots}</div>
     ${h.group?memberChips(h,t):''}
     ${action}
   </div>`;
@@ -773,10 +810,16 @@ function undoCheck(id){
   const prev=JSON.parse(h.undo.snap);
   S.xp=h.undo.xp;S.level=h.undo.level;
   S.habits[S.habits.indexOf(h)]=prev;
-  save();render();toast('Geri alındı ↩️');
+  closeModal('detailModal');save();render();toast('Geri alındı');
 }
 
 function addHabit(){
+  if(addSel.editId){
+    const h=find(addSel.editId),name=$('#hName').value.trim();
+    if(!h)return; if(!name){shake('#hName');return}
+    Object.assign(h,{name,emoji:addSel.emoji,color:addSel.color});
+    save();closeModal('addModal');render();toast('Kaydedildi');return;
+  }
   if(addSel.kind==='group')return createGroup();
   const name=$('#hName').value.trim();
   if(!name){shake('#hName');return}
@@ -789,13 +832,23 @@ function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-
 /* ---------- modallar ---------- */
 const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo'};
 function openAdd(){
+  addSel.editId=null;
   addSel.emoji=EMOJIS[0];addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
   addSel.kind='solo';addSel.mode='solo';
   $('#hName').value='';$('#gNick').value=S.nick||'';
+  $('#addTitle').textContent='Yeni alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
   drawPickers();drawKind();
-  $('#stagesInfo').innerHTML=STAGES.map(s=>`<span>${s.icon} ${s.days} gün</span>`).join('<span style="background:none;padding:6px 0">→</span>');
   openModal('addModal');
   setTimeout(()=>$('#hName').focus(),250);
+}
+function openEdit(id){
+  const h=find(id);if(!h)return;
+  closeModal('detailModal');
+  Object.assign(addSel,{editId:id,emoji:h.emoji,color:h.color,kind:'solo',mode:'solo'});
+  $('#hName').value=h.name;
+  $('#addTitle').textContent='Düzenle';$('#kindSeg').hidden=true;$('#stagesInfo').hidden=true;
+  drawPickers();drawKind();
+  openModal('addModal');
 }
 function drawPickers(){
   $('#eGrid').innerHTML=EMOJIS.map(e=>`<button data-e="${e}" class="${e===addSel.emoji?'sel':''}">${e}</button>`).join('');
@@ -807,7 +860,7 @@ function drawKind(){
   $('#groupOpts').hidden=addSel.kind!=='group';
   setAddBtn();
 }
-function setAddBtn(){$('#addBtn').textContent=addSel.kind==='group'?'Grubu kur ve davet et':'Seriyi başlat'}
+function setAddBtn(){$('#addBtn').textContent=addSel.editId?'Kaydet':addSel.kind==='group'?'Grubu kur ve davet et':'Seriyi başlat'}
 function openModal(id){$('#'+id).classList.add('open')}
 function closeModal(id){$('#'+id).classList.remove('open')}
 
@@ -827,7 +880,7 @@ function openDetail(id){
     <button class="x" data-close>✕</button>
     <div class="dhead" style="--hc:${h.color}">
       <div class="emoji">${h.emoji}</div>
-      <div><h3 style="margin:0">${esc(h.name)}</h3><div class="sub">${h.created} tarihinden beri</div></div>
+      <div><h3 style="margin:0">${esc(h.name)}</h3><div class="sub">${fmtDate(h.created)} tarihinden beri</div></div>
     </div>
     ${statsHTML(h,'Bozulan seri')}
     <label class="lbl">Bölümler</label>
@@ -835,8 +888,10 @@ function openDetail(id){
     <label class="lbl">Son 12 hafta</label>
     ${heat(h)}
     <div class="drow">
-      ${h.mastered?`<button class="btn" data-again="${h.id}">🔁 Yeni tur</button>`:''}
-      <button class="btn danger" data-del="${h.id}">🗑️ Sil</button>
+      ${h.undo&&h.lastDate===today()?`<button class="btn ghost" data-undo="${h.id}">Bugünü geri al</button>`:''}
+      ${h.mastered?`<button class="btn" data-again="${h.id}">Yeni tur</button>`:''}
+      <button class="btn ghost" data-edit="${h.id}">Düzenle</button>
+      <button class="btn danger" data-del="${h.id}">Sil</button>
     </div>`;
   openModal('detailModal');
 }
@@ -879,8 +934,8 @@ function openGroupDetail(gid){
     <label class="lbl">Senin son 12 haftan</label>
     ${heat(h)}
     <div class="drow">
-      <button class="btn" data-share="${gid}">🔗 Davet et</button>
-      <button class="btn danger" data-leave="${gid}">🚪 Ayrıl</button>
+      <button class="btn" data-share="${gid}">Davet et</button>
+      <button class="btn danger" data-leave="${gid}">Gruptan ayrıl</button>
     </div>`;
   openModal('detailModal');
 }
@@ -965,6 +1020,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-check]'))return check(b.dataset.check,b);
   if(b=t.closest('[data-gcheck]'))return checkGroup(b.dataset.gcheck,b);
   if(b=t.closest('[data-undo]'))return undoCheck(b.dataset.undo);
+  if(b=t.closest('[data-edit]'))return openEdit(b.dataset.edit);
   if(b=t.closest('[data-detail]'))return openDetail(b.dataset.detail);
   if(b=t.closest('[data-gdetail]'))return openGroupDetail(b.dataset.gdetail);
   if(t.closest('[data-open-add]'))return openAdd();
@@ -998,6 +1054,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 
 $('#soundBtn').onclick=()=>{S.sound=S.sound===false;save();render();if(S.sound)ding([660])};
 
+
+/* + düğmesi: aşağı kaydırırken gizlen, yukarı kaydırınca görün */
+let lastY=scrollY;
+addEventListener('scroll',()=>{const y=scrollY,f=$('#fab');if(Math.abs(y-lastY)<8)return;f.classList.toggle('away',y>lastY&&y>60);lastY=y},{passive:true});
 
 /* gün değişince kontrol */
 let lastDay=today();

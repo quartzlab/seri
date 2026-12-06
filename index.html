@@ -438,13 +438,15 @@ let fb=null,db=null,me=null,cloudState='loading';
 const G={};
 
 async function initCloud(){
+  setTimeout(()=>{if(cloudState==='loading'){cloudState='err';render()}},20000);
   try{
     const [appM,authM,fsM]=await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`),
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`)]);
     const app=appM.initializeApp(FB_CFG);
-    const auth=authM.getAuth(app);
+    /* iOS Safari'de IndexedDB kapanınca kaybolabiliyor; kimliği önce localStorage'da tut (eski kayıtlar otomatik taşınır) */
+    const auth=authM.initializeAuth(app,{persistence:[authM.browserLocalPersistence,authM.indexedDBLocalPersistence,authM.inMemoryPersistence]});
     fb=fsM;db=fsM.getFirestore(app);
     await new Promise((res,rej)=>{
       const off=authM.onAuthStateChanged(auth,u=>{
@@ -453,13 +455,14 @@ async function initCloud(){
       },rej);
     });
     cloudState='ok';
+    if(S.uid!==me){S.prevUid=S.uid||S.prevUid;S.uid=me;save()}
     S.groups.forEach(watch);
     handleHash();
     addEventListener('hashchange',handleHash);
     render();
   }catch(e){
     console.error(e);cloudState='err';render();
-    if(/g=/.test(location.hash)||S.groups.length)toast('Bulut bağlantısı kurulamadı. Grup alışkanlıkları şu an görünmüyor.');
+    if(/g=/.test(location.hash))toast('Bulut bağlantısı kurulamadı, davet açılamadı.');
   }
 }
 const gRef=gid=>fb.doc(db,'groups',gid);
@@ -468,15 +471,36 @@ const mRef=(gid,u)=>fb.doc(db,'groups',gid,'members',u||me);
 function watch(gid){
   if(G[gid]||!fb)return;
   const g=G[gid]={doc:null,members:{},loaded:false,unsub:[]};
+  setTimeout(()=>{if(G[gid]===g&&!(g.loaded&&g.doc)&&!g.missing){g.err=true;render()}},15000);
   g.unsub.push(fb.onSnapshot(gRef(gid),s=>{
     if(!s.exists()){g.missing=true;render();return}
     g.doc=s.data();syncShared(gid);auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
   g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),qs=>{
     const m={};qs.forEach(d=>m[d.id]=d.data());
-    g.members=m;
-    g.loaded=true;auditGroup(gid);render();
+    g.members=m;g.err=false;
+    g.loaded=true;
+    if(!m[me])reclaim(gid,m);
+    auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
+}
+/* tarayıcı kimliği yenilendiyse eski üyeliği yeni kimliğe taşı */
+async function reclaim(gid,m){
+  const g=G[gid];if(!g||g.reclaiming||g.orphan)return;
+  let old=[S.prevUid,S.uid].find(u=>u&&u!==me&&m[u])||null;
+  if(!old&&S.nick){const c=Object.keys(m).filter(u=>m[u].nick===S.nick);if(c.length===1)old=c[0]}
+  if(!old){g.orphan=true;render();return}
+  g.reclaiming=true;
+  try{
+    const d={...m[old],prev:old};
+    await fb.setDoc(mRef(gid),d);
+    try{await fb.deleteDoc(mRef(gid,old))}catch(e){console.warn('eski üyelik silinemedi',e)}
+  }catch(e){console.error(e);g.orphan=true;render()}
+  finally{g.reclaiming=false}
+}
+function rejoin(gid){
+  unwatch(gid);S.groups=S.groups.filter(x=>x!==gid);save();render();
+  location.hash='g='+gid;
 }
 function unwatch(gid){const g=G[gid];if(!g)return;g.unsub.forEach(f=>f());delete G[gid]}
 
@@ -671,9 +695,9 @@ async function leaveGroup(gid){
 function allViews(){
   const v=[...S.habits];
   S.groups.forEach(gid=>{
-    const gv=groupView(gid);
+    const g=G[gid],gv=groupView(gid);
     if(gv&&gv.joined)v.push(gv);
-    else if(cloudState!=='err')v.push({id:gid,group:true,loading:true,missing:G[gid]&&G[gid].missing});
+    else v.push({id:gid,group:true,loading:true,missing:!!(g&&g.missing),orphan:!!(g&&g.orphan),err:cloudState==='err'||!!(g&&g.err)});
   });
   return v;
 }
@@ -716,9 +740,13 @@ function render(){
 }
 
 function loadingCard(h){
-  return `<div class="card" style="--hc:#5c6274;opacity:.75"><span class="gtag">👥 Grup</span>
-    <div class="top"><div class="emoji">${h.missing?'❓':'⏳'}</div><div class="info"><div class="name">${h.missing?'Grup bulunamadı':'Yükleniyor…'}</div><div class="sub">${h.missing?'Bu grup silinmiş olabilir':'Buluttan getiriliyor'}</div></div></div>
-    ${h.missing?`<button class="undo" data-forget="${h.id}">listeden kaldır</button>`:''}</div>`;
+  const [ic,ti,sub,act]=h.missing?['❓','Grup bulunamadı','Bu grup silinmiş olabilir',`<button class="undo" data-forget="${h.id}">listeden kaldır</button>`]
+    :h.orphan?['👋','Üyeliğin bulunamadı','Bu tarayıcıda oturum yenilenmiş. Gruba tekrar katılabilirsin.',`<button class="btn full" style="margin-top:14px" data-rejoin="${h.id}">Tekrar katıl</button>`]
+    :h.err?['⚠️','Buluta bağlanılamadı','İnternet bağlantını kontrol edip tekrar dene',`<button class="btn full" style="margin-top:14px" data-retry>Tekrar dene</button>`]
+    :['⏳','Yükleniyor…','Buluttan getiriliyor',''];
+  const dim=!h.orphan&&!h.err;
+  return `<div class="card" style="--hc:#5c6274${dim?';opacity:.75':''}"><span class="gtag">👥 Grup</span>
+    <div class="top"><div class="emoji">${ic}</div><div class="info"><div class="name">${ti}</div><div class="sub">${sub}</div></div></div>${act}</div>`;
 }
 
 function memberChips(h,t){
@@ -1031,6 +1059,8 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
+  if(b=t.closest('[data-retry]')){location.reload();return}
+  if(b=t.closest('[data-rejoin]')){rejoin(b.dataset.rejoin);return}
   if(b=t.closest('[data-forget]')){const id=b.dataset.forget;unwatch(id);S.groups=S.groups.filter(x=>x!==id);save();render();return}
   if(b=t.closest('[data-leave]')){
     if(b.dataset.armed)leaveGroup(b.dataset.leave);

@@ -152,11 +152,12 @@ button.chk:active span{transform:scale(.82)}
 .cols{padding:14px 18px;display:flex;justify-content:space-between}
 .cols button{width:36px;height:36px;border-radius:18px;transition:transform .2s var(--spring),box-shadow .2s}
 .cols button.sel{box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--c)}
-.emw{position:relative;display:block}
-.emo{width:84px;height:84px;border-radius:22px;border:0;outline:none;text-align:center;font-size:44px;line-height:84px;padding:0;caret-color:transparent;color:var(--label);transition:background .25s,box-shadow .2s;cursor:pointer}
-.emo:focus{box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--acc)}
-.emo::selection{background:transparent}
-.emw .pen{position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;border:3px solid var(--sheetcard);pointer-events:none}
+.ico .em{white-space:nowrap;line-height:1;letter-spacing:-.04em}
+.ico .em.e2{font-size:.6em}
+.ico .em.e3{font-size:.44em}
+.prev .ico{cursor:pointer}
+.emf{font-size:26px;letter-spacing:2px}
+.emf::placeholder{font-size:17px;letter-spacing:-.41px}
 .hint{font-size:13px;color:var(--sec);margin-top:-8px;letter-spacing:-.08px;text-align:center}
 .av0{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-size:17px;font-weight:700;color:#fff;background:var(--acc)}
 .prof{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:4px 24px 8px}
@@ -267,8 +268,10 @@ button.chk:active span{transform:scale(.82)}
       <button data-kind="group">Arkadaşlarla</button>
     </div>
     <div class="card prev">
-      <label class="emw"><span class="vh">Simge: dokun ve klavyeden bir emoji seç</span><input class="emo" id="emoInp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="pen" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></span></label>
-      <span class="hint">Simgeye dokun, klavyenden bir emoji seç</span>
+      <label class="ico" id="pvIco" for="emoInp" aria-hidden="true"></label>
+      <label class="vh" for="emoInp">Simge (en fazla 3 emoji)</label>
+      <input class="tf emf" id="emoInp" placeholder="Emoji ekle 😀" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      <span class="hint">Klavyendeki 😀 tuşuyla en fazla 3 emoji ekleyebilirsin</span>
       <label class="vh" for="hName">Alışkanlığın adı</label>
       <input class="tf" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
     </div>
@@ -323,6 +326,11 @@ const addDays=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return dkey(new Date
 const need=l=>60+l*40;
 const nickColor=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const initial=n=>(String(n).trim()[0]||'?').toLocaleUpperCase('tr');
+const SEG=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('tr',{granularity:'grapheme'}):null;
+const graphemes=v=>SEG?[...SEG.segment(String(v||''))].map(x=>x.segment):Array.from(String(v||''));
+const isEmoji=g=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(g);
+/* simge: 1–3 emoji, kutuya sığacak boyutta */
+const emoHTML=e=>{const n=Math.min(graphemes(e).length,3);return `<span class="em${n>1?' e'+n:''}">${esc(e)}</span>`};
 
 let S=load();
 S.groups=S.groups||[];S.gseen=S.gseen||{};
@@ -569,7 +577,7 @@ function showShare(gid,name,emoji){
   const link=shareLink(gid),c=col(G[gid]&&G[gid].doc&&G[gid].doc.color);
   const msg=`${emoji} "${name}" alışkanlığına benimle başla! Seri'de birlikte takip edelim:`;
   $('#shareSheet').innerHTML=shead('Davet')+`
-    <div class="dh c"><span class="ico" style="background:${c}33">${esc(emoji)}</span><div><h2>Davet linki hazır</h2><p>Linki açan herkes, üye olmadan takma adıyla gruba katılabilir.</p></div></div>
+    <div class="dh c"><span class="ico" style="background:${c}33">${emoHTML(emoji)}</span><div><h2>Davet linki hazır</h2><p>Linki açan herkes, üye olmadan takma adıyla gruba katılabilir.</p></div></div>
     <div class="card lk" style="margin-top:20px"><input id="shareInp" readonly value="${esc(link)}" aria-label="Davet linki"><button class="cap sm" id="copyBtn">Kopyala</button></div>
     <div style="padding:16px 16px 0"><button class="pbtn full" id="shareBtn">Paylaş</button></div>
     <p class="foot">Linki bilen herkes katılabilir. Yalnızca güvendiğin kişilerle paylaş.</p>`;
@@ -601,7 +609,7 @@ async function handleHash(){
 function showJoin(gid,d,nicks){
   const c=col(d.color),shared=d.mode==='shared';
   $('#joinSheet').innerHTML=shead('Gruba katıl')+`
-    <div class="dh c"><span class="ico" style="background:${esc(c)}33">${esc(d.emoji)}</span><div><h2>${esc(d.name)}</h2><p>${nicks.length} kişi · ${nicks.slice(0,4).map(esc).join(', ')}${nicks.length>4?'…':''}</p></div></div>
+    <div class="dh c"><span class="ico" style="background:${esc(c)}33">${emoHTML(d.emoji)}</span><div><h2>${esc(d.name)}</h2><p>${nicks.length} kişi · ${nicks.slice(0,4).map(esc).join(', ')}${nicks.length>4?'…':''}</p></div></div>
     <span class="lbl">Seri türü</span>
     <div class="card"><div class="opt"><span class="t">${shared?'Ortak seri':'Herkes kendi serisi'}<small>${shared?'Gün, ancak herkes yapınca sayılır.':'Aynı hedef, ayrı ilerleme.'}</small></span></div></div>
     <div class="card" style="margin-top:12px"><label class="irow"><span>Takma adın</span><input id="jNick" maxlength="20" placeholder="ör. Ayşe" value="${esc(S.nick||'')}" autocomplete="off"></label></div>
@@ -868,7 +876,7 @@ function rowHTML(h,t){
     const can=!h.group&&h.undo;
     chk=`<button class="chk on" ${cs} ${can?`data-undo="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
   }else chk=`<button class="chk" ${cs} ${h.group?'data-gcheck':'data-check'}="${h.id}" aria-label="${esc(h.name)}: bugünü tamamla"><span>${IC.ck}</span></button>`;
-  return `<div class="row ${seen.has(h.id)?'':'rowin'}"><button class="rmain" ${h.group?'data-gdetail':'data-detail'}="${h.id}" aria-label="${esc(h.name)} ayrıntıları"><span class="ico" style="background:${c}33">${esc(h.emoji)}${h.group?`<span class="badge">${IC.people(c)}</span>`:''}</span><span class="mid"><span class="ttl">${esc(h.name)}</span><span class="sub">${sub}</span>${extra}</span></button>${chk}</div>`;
+  return `<div class="row ${seen.has(h.id)?'':'rowin'}"><button class="rmain" ${h.group?'data-gdetail':'data-detail'}="${h.id}" aria-label="${esc(h.name)} ayrıntıları"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}${h.group?`<span class="badge">${IC.people(c)}</span>`:''}</span><span class="mid"><span class="ttl">${esc(h.name)}</span><span class="sub">${sub}</span>${extra}</span></button>${chk}</div>`;
 }
 
 /* ---------- yerel eylemler ---------- */
@@ -907,9 +915,11 @@ function addHabit(){
   if(addSel.editId){
     const h=find(addSel.editId),name=$('#hName').value.trim();
     if(!h)return; if(!name){shake('#hName');return}
+    if(!addSel.emoji){shake('#emoInp');toast('Bir emoji ekle');return}
     Object.assign(h,{name,emoji:addSel.emoji,color:addSel.color});
     save();closeModal('addModal');render();toast('Kaydedildi');return;
   }
+  if(!addSel.emoji){shake('#emoInp');toast('Bir emoji ekle');return}
   if(addSel.kind==='group')return createGroup();
   const name=$('#hName').value.trim();
   if(!name){shake('#hName');return}
@@ -923,7 +933,7 @@ function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-
 const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo'};
 function openAdd(){
   addSel.editId=null;
-  addSel.emoji=EMOJIS[0];addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+  addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
   addSel.kind='solo';addSel.mode='solo';
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
@@ -942,7 +952,11 @@ function openEdit(id){
 function drawPickers(){
   const c=addSel.color;
   $('#cGrid').innerHTML=COLORS.map((x,i)=>`<button data-c="${x}" class="${x===c?'sel':''}" style="background:${x};--c:${x}" aria-label="${CNAMES[i]}" aria-pressed="${x===c}"></button>`).join('');
-  const p=$('#emoInp');p.value=addSel.emoji;p.style.background=c+'33';
+  if($('#emoInp').value!==addSel.emoji)$('#emoInp').value=addSel.emoji;
+  drawPreview();
+}
+function drawPreview(){
+  const p=$('#pvIco');p.innerHTML=addSel.emoji?emoHTML(addSel.emoji):'';p.style.background=addSel.color+'33';
 }
 function drawKind(){
   document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.kind===addSel.kind));
@@ -980,7 +994,7 @@ function openDetail(id){
   const h=find(id);if(!h)return;
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
-    <div class="dh"><span class="ico" style="background:${c}33">${esc(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
+    <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
     ${tiles(h,'Mevcut seri','Bozulan seri')}
     <span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>
     <span class="lbl">Son 12 hafta</span><div class="card">${heat(h,c)}</div>
@@ -1018,7 +1032,7 @@ function openGroupDetail(gid){
     }).join('');
   }
   $('#detailSheet').innerHTML=shead('',`<button class="gbtn" data-share="${gid}" aria-label="Davet et">${IC.share}</button>`)+`
-    <div class="dh c"><span class="ico" style="background:${c}33">${esc(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>${h.shared?'Ortak seri':'Herkes kendi serisi'} · ${ents.length} kişi</p></div></div>
+    <div class="dh c"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>${h.shared?'Ortak seri':'Herkes kendi serisi'} · ${ents.length} kişi</p></div></div>
     <div class="card pcard"><span class="ring"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="9"/>${prog?`<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`:''}</svg><b>${prog}/${st.days}</b></span>
       <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'Efsane':st.name+' bölümü'}</span><span class="ps">${ps}</span></span></div>
     <span class="lbl">${h.shared?'Bugün':'Sıralama'}</span><div class="card">${rows}</div>
@@ -1097,19 +1111,17 @@ document.addEventListener('click',e=>{
   }
 });
 $('#addBtn').onclick=addHabit;
-/* simge: kullanıcı kendi klavyesinden emoji seçer */
-const SEG=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('tr',{granularity:'grapheme'}):null;
-const graphemes=v=>SEG?[...SEG.segment(v)].map(x=>x.segment):Array.from(v);
-const isEmoji=g=>/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
+/* simge: kullanıcı kendi klavyesinden 1–3 emoji yazar */
 const emo=$('#emoInp');
-emo.addEventListener('focus',()=>setTimeout(()=>emo.select(),0));
 emo.addEventListener('input',()=>{
-  const gs=graphemes(emo.value).filter(isEmoji);
-  const pick=gs.find(g=>g!==addSel.emoji)||gs[0];
-  if(pick){addSel.emoji=pick;drawPickers();emo.blur()}
-  else{if(emo.value)toast('Klavyende emoji tuşuna geçip bir simge seç');emo.value=addSel.emoji}
+  const all=graphemes(emo.value),gs=all.filter(isEmoji);
+  if(all.some(g=>g.trim()&&!isEmoji(g)))toast('Buraya yalnızca emoji eklenebilir');
+  else if(gs.length>3)toast('En fazla 3 emoji ekleyebilirsin');
+  const v=gs.slice(0,3).join('');
+  if(emo.value!==v)emo.value=v;
+  addSel.emoji=v;drawPreview();
 });
-emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();emo.blur()}});
+emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hName').focus()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))});
 

@@ -138,9 +138,18 @@ button.chk:active span{transform:scale(.82)}
 .cols{padding:14px 18px;display:flex;justify-content:space-between}
 .cols button{width:36px;height:36px;border-radius:18px;transition:transform .2s var(--spring),box-shadow .2s}
 .cols button.sel{box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--c)}
-.ems{padding:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;justify-items:center}
-.ems button{width:44px;height:44px;border-radius:22px;font-size:22px;background:var(--fill2);text-align:center;transition:transform .2s var(--spring),background .2s}
-.ems button.sel{background:color-mix(in srgb,var(--c) 32%,transparent);transform:scale(1.08)}
+.emw{position:relative;display:block}
+.emo{width:84px;height:84px;border-radius:22px;border:0;outline:none;text-align:center;font-size:44px;line-height:84px;padding:0;caret-color:transparent;color:var(--label);transition:background .25s,box-shadow .2s;cursor:pointer}
+.emo:focus{box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--acc)}
+.emo::selection{background:transparent}
+.emw .pen{position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;border:3px solid var(--sheetcard);pointer-events:none}
+.hint{font-size:13px;color:var(--sec);margin-top:-8px;letter-spacing:-.08px;text-align:center}
+.av0{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-size:17px;font-weight:700;color:#fff;background:var(--acc)}
+.prof{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:4px 24px 8px}
+.prof .big0{width:84px;height:84px;border-radius:42px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:36px;font-weight:700}
+.prof h2{font-size:24px;font-weight:700}
+.prof p{font-size:15px;color:var(--sec);line-height:20px}
+.err{color:var(--red);font-size:13px;padding:8px 32px 0;min-height:18px}
 
 /* detay */
 .dh{display:flex;align-items:center;gap:14px;padding:4px 20px 18px}
@@ -201,7 +210,6 @@ button.chk:active span{transform:scale(.82)}
 /* bildirim */
 .toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:rgba(44,44,46,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:22px;font-weight:500;font-size:15px;letter-spacing:-.23px;opacity:0;transition:.35s var(--ease);z-index:60;width:max-content;max-width:min(92vw,480px);text-align:center;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
 @media (min-width:640px){
   .modal{align-items:center;padding:24px}
   .sheet{border-radius:36px;max-width:480px;max-height:88vh;max-height:88dvh;animation:pop .35s var(--ease)}
@@ -213,12 +221,11 @@ button.chk:active span{transform:scale(.82)}
 </style>
 </head>
 <body>
-<canvas id="fx"></canvas>
 
 <div class="wrap">
   <header class="nav" id="nav">
     <span class="ntitle" aria-hidden="true">Seri</span>
-    <button class="gbtn" id="soundBtn" aria-label="Sesi aç/kapat"></button>
+    <button class="gbtn" id="acctBtn" aria-label="Hesap"></button>
     <button class="gbtn tint" id="addTop" data-open-add aria-label="Yeni alışkanlık" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
   <div class="lt"><small id="dateTop"></small><h1>Seri</h1></div>
@@ -247,7 +254,8 @@ button.chk:active span{transform:scale(.82)}
       <button data-kind="group">Arkadaşlarla</button>
     </div>
     <div class="card prev">
-      <span class="ico" id="pvIco"></span>
+      <label class="emw"><span class="vh">Simge: dokun ve klavyeden bir emoji seç</span><input class="emo" id="emoInp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="pen" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></span></label>
+      <span class="hint">Simgeye dokun, klavyenden bir emoji seç</span>
       <label class="vh" for="hName">Alışkanlığın adı</label>
       <input class="tf" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
     </div>
@@ -261,8 +269,6 @@ button.chk:active span{transform:scale(.82)}
     </div>
     <span class="lbl">Renk</span>
     <div class="card cols" id="cGrid"></div>
-    <span class="lbl">Simge</span>
-    <div class="card ems" id="eGrid"></div>
     <p class="foot" id="stagesInfo">Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.</p>
   </div>
 </div>
@@ -270,6 +276,7 @@ button.chk:active span{transform:scale(.82)}
 <div class="modal" id="detailModal"><div class="sheet" id="detailSheet" role="dialog"></div></div>
 <div class="modal" id="celebModal"><div class="sheet" id="celebSheet" role="dialog"></div></div>
 <div class="modal" id="shareModal"><div class="sheet" id="shareSheet" role="dialog"></div></div>
+<div class="modal" id="acctModal"><div class="sheet" id="acctSheet" role="dialog"></div></div>
 <div class="modal" id="joinModal"><div class="sheet" id="joinSheet" role="dialog"></div></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -306,6 +313,12 @@ const initial=n=>(String(n).trim()[0]||'?').toLocaleUpperCase('tr');
 
 let S=load();
 S.groups=S.groups||[];S.gseen=S.gseen||{};
+/* 1 hafta açılmadıysa (kayıtsız kullanıcı) seriler silinir; gruplardaki üyelik de bulut bağlanınca kaldırılır */
+if(!S.username&&S.lastOpen&&Date.now()-S.lastOpen>7*864e5&&(S.habits.length||S.groups.length)){
+  S={habits:[],xp:0,level:1,groups:[],gseen:{},leave:S.groups,uid:S.uid,prevUid:S.prevUid};
+  try{sessionStorage.setItem('seri-msg','1 haftadır uygulamayı açmadığın için serilerin silindi.')}catch(e){}
+}
+S.lastOpen=Date.now();
 S.habits.forEach(h=>{h.color=col(h.color)});
 let fresh=null;
 const seen=new Set();
@@ -314,7 +327,7 @@ function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.habits))return d}catch(e){}
   return {habits:[],xp:0,level:1,sound:true,groups:[],gseen:{}};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush()}
 const find=id=>S.habits.find(h=>h.id===id);
 
 function addXP(n){
@@ -342,19 +355,19 @@ function audit(){
 }
 
 /* ================= BULUT (Firebase) ================= */
-let fb=null,db=null,me=null,cloudState='loading';
+let fb=null,db=null,me=null,cloudState='loading',authM=null,auth=null;
 const G={};
 
 async function initCloud(){
   setTimeout(()=>{if(cloudState==='loading'){cloudState='err';render()}},20000);
   try{
-    const [appM,authM,fsM]=await Promise.all([
+    const [appM,aM,fsM]=await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`),
       import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`)]);
     const app=appM.initializeApp(FB_CFG);
     /* iOS Safari'de IndexedDB kapanınca kaybolabiliyor; kimliği önce localStorage'da tut (eski kayıtlar otomatik taşınır) */
-    const auth=authM.initializeAuth(app,{persistence:[authM.browserLocalPersistence,authM.indexedDBLocalPersistence,authM.inMemoryPersistence]});
+    authM=aM;auth=authM.initializeAuth(app,{persistence:[authM.browserLocalPersistence,authM.indexedDBLocalPersistence,authM.inMemoryPersistence]});
     fb=fsM;db=fsM.getFirestore(app);
     await new Promise((res,rej)=>{
       const off=authM.onAuthStateChanged(auth,u=>{
@@ -364,7 +377,10 @@ async function initCloud(){
     });
     cloudState='ok';
     if(S.uid!==me){S.prevUid=S.uid||S.prevUid;S.uid=me;save()}
+    await accountBoot();
+    (S.leave||[]).forEach(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{}));delete S.leave;
     S.groups.forEach(watch);
+    touch();sweep();
     handleHash();
     addEventListener('hashchange',handleHash);
     render();
@@ -387,6 +403,7 @@ function watch(gid){
   g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),qs=>{
     const m={};qs.forEach(d=>m[d.id]=d.data());
     g.members=m;g.err=false;
+    Object.entries(m).forEach(([u,x])=>{if(u!==me&&isStale(x)){delete m[u];fb.deleteDoc(mRef(gid,u)).catch(()=>{})}});
     g.loaded=true;
     if(!m[me])reclaim(gid,m);
     auditGroup(gid);render();
@@ -440,7 +457,7 @@ function syncShared(gid){
   if(!prev)return;
   if(lvl>prev.lvl){
     const st=STAGES[Math.min(lvl-1,3)];const up=addXP(st.bonus);save();
-    ding([523,659,784,1046]);
+    
     setTimeout(()=>{const v=groupView(gid);if(v)celebrate(v,st,up)},500);
   }else if(br>prev.br){
     setTimeout(()=>toast(`💔 ${g.doc.emoji} ${g.doc.name}: biri bir günü kaçırdı, grup bölümü baştan başlıyor.`),500);
@@ -480,7 +497,7 @@ async function checkGroup(gid,el){
   const solo=g.doc.mode==='solo';
   if(solo&&my.mastered)return;
   const streak=my.lastDate===addDays(t,-1)?(my.streak||0)+1:1;
-  const upd={lastDate:t,streak,best:Math.max(my.best||0,streak),total:(my.total||0)+1,history:[...(my.history||[]),t].slice(-370)};
+  const upd={lastDate:t,streak,best:Math.max(my.best||0,streak),total:(my.total||0)+1,history:[...(my.history||[]),t].slice(-370),seen:fb.serverTimestamp()};
   let gain,stageDone=false,st;
   if(solo){
     let si=my.stageIdx||0,pr=(my.progress||0)+1;st=STAGES[si];gain=10+5*si;
@@ -489,11 +506,8 @@ async function checkGroup(gid,el){
   }else gain=10+5*(g.doc.stageIdx||0);
   Object.assign(my,upd);
   const up=addXP(gain);fresh=gid;save();
-  const r=el.getBoundingClientRect();
   render();
-  burst(r.left+r.width/2,r.top+r.height/2,36,[g.doc.color,...COLORS]);
-  if(stageDone){ding([523,659,784,1046]);setTimeout(()=>{const v=groupView(gid);if(v)celebrate(v,st,up)},450)}
-  else ding([660,880]);
+  if(stageDone)setTimeout(()=>{const v=groupView(gid);if(v)celebrate(v,st,up)},350);
   try{
     await fb.updateDoc(mRef(gid),upd);
     if(!solo)await advanceShared(gid);
@@ -527,15 +541,15 @@ async function createGroup(){
   const btn=$('#addBtn');btn.disabled=true;btn.textContent='Kuruluyor…';
   const gid=gidGen(),t=today();
   try{
-    await fb.setDoc(gRef(gid),{name,emoji:addSel.emoji,color:addSel.color,mode:addSel.mode,createdBy:me,created:t,stageIdx:0,progress:0,lastDate:null,streak:0,best:0,breaks:0,mastered:false});
+    await fb.setDoc(gRef(gid),{name,emoji:addSel.emoji,color:addSel.color,mode:addSel.mode,createdBy:me,created:t,stageIdx:0,progress:0,lastDate:null,streak:0,best:0,breaks:0,mastered:false,seen:fb.serverTimestamp()});
     await fb.setDoc(mRef(gid),newMember(nick,t));
     S.nick=nick;S.groups.push(gid);save();watch(gid);
-    closeModal('addModal');ding([523,784]);
+    closeModal('addModal');
     showShare(gid,name,addSel.emoji);
   }catch(e){console.error(e);toast('Grup kurulamadı: '+(e.code||'bağlantı hatası'))}
   finally{btn.disabled=false;setAddBtn()}
 }
-const newMember=(nick,t)=>({nick,joined:t,stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false});
+const newMember=(nick,t)=>({nick,joined:t,stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,seen:fb.serverTimestamp()});
 
 const shareLink=gid=>location.origin+location.pathname+'#g='+gid;
 function showShare(gid,name,emoji){
@@ -586,7 +600,7 @@ function showJoin(gid,d,nicks){
     try{
       await fb.setDoc(mRef(gid),newMember(nick,today()));
       S.nick=nick;S.groups.push(gid);save();watch(gid);
-      closeModal('joinModal');ding([523,659,784]);rain(2);
+      closeModal('joinModal');
       toast(`${d.emoji} ${d.name} grubuna katıldın!`);
     }catch(e){console.error(e);toast('Katılamadın: '+(e.code||'bağlantı hatası'));$('#joinBtn').disabled=false;$('#joinBtn').textContent='Gruba katıl'}
   };
@@ -596,6 +610,157 @@ async function leaveGroup(gid){
   try{await fb.deleteDoc(mRef(gid))}catch(e){console.error(e)}
   unwatch(gid);S.groups=S.groups.filter(x=>x!==gid);delete S.gseen[gid];save();
   closeModal('detailModal');render();toast('Gruptan ayrıldın');
+}
+
+/* ================= HESAP (kullanıcı adıyla kayıt) ================= */
+const WEEK=7*864e5;
+const NAME_RE=/^[a-z0-9_.]{3,20}$/;
+const uRef=()=>fb.doc(db,'users',me);
+const nRef=n=>fb.doc(db,'usernames',n);
+const ms=v=>v&&v.toMillis?v.toMillis():0;
+const isStale=d=>!!d&&ms(d.seen)>0&&Date.now()-ms(d.seen)>WEEK;
+let acctReady=false,pushT=null;
+
+function queuePush(){if(!S.username||!acctReady||!fb)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}
+async function pushNow(){
+  clearTimeout(pushT);
+  if(!S.username||!acctReady||!fb)return;
+  try{
+    await fb.setDoc(uRef(),{username:S.username,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
+  }catch(e){console.error('push',e)}
+}
+function mergeCloud(c){
+  const byId=new Map(S.habits.map(h=>[h.id,h]));
+  (c.habits||[]).forEach(h=>{const l=byId.get(h.id);if(!l||(h.total||0)>(l.total||0)||((h.total||0)===(l.total||0)&&(c.updated||0)>(S.updated||0)))byId.set(h.id,h)});
+  S.habits=[...byId.values()];
+  S.groups=[...new Set([...(c.groups||[]),...S.groups])];
+  S.gseen={...(c.gseen||{}),...(S.gseen||{})};
+  S.nick=c.nick||S.nick;
+}
+/* açılışta: kayıtlı hesabı doğrula, süresi dolduysa sil, değilse eşitle */
+async function accountBoot(){
+  if(!S.username){acctReady=true;return}
+  const cu=auth.currentUser;
+  if(!cu||cu.isAnonymous){S.username=null;save();acctReady=true;return}
+  try{
+    const u=await fb.getDoc(uRef());
+    if(!u.exists()||isStale(u.data())){await purgeAccount(true);return}
+    mergeCloud(u.data());
+    acctReady=true;save();await pushNow();
+  }catch(e){console.error('acct',e);acctReady=true}
+}
+/* hesabı ve serilerini buluttan sil */
+async function purgeAccount(expired){
+  const name=S.username;
+  await Promise.all(S.groups.map(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{})));
+  await fb.deleteDoc(uRef()).catch(()=>{});
+  if(name)await fb.getDoc(nRef(name)).then(d=>{if(d.exists()&&d.data().uid===me)return fb.deleteDoc(nRef(name))}).catch(()=>{});
+  try{await authM.deleteUser(auth.currentUser)}catch(e){}
+  try{await authM.signOut(auth)}catch(e){}
+  wipeLocal(expired?'Hesabın 1 haftadır kullanılmadığı için serilerinle birlikte silindi.':'Hesabın ve serilerin silindi.');
+}
+function wipeLocal(msg){
+  Object.keys(G).forEach(unwatch);
+  S={habits:[],xp:0,level:1,groups:[],gseen:{},lastOpen:Date.now()};
+  try{localStorage.setItem(KEY,JSON.stringify(S));if(msg)sessionStorage.setItem('seri-msg',msg)}catch(e){}
+  location.reload();
+}
+/* her gün bir kez: etkinliği bildir */
+async function touch(){
+  if(S.touched===today())return;
+  S.touched=today();save();
+  const ts=fb.serverTimestamp();
+  S.groups.forEach(gid=>{fb.updateDoc(mRef(gid),{seen:ts}).catch(()=>{});fb.updateDoc(gRef(gid),{seen:ts}).catch(()=>{})});
+  if(S.username){fb.updateDoc(nRef(S.username),{seen:ts}).catch(()=>{});pushNow()}
+}
+/* her gün bir kez: 1 haftadır etkin olmayan hesapları ve serileri temizle */
+async function sweep(){
+  if(S.swept===today())return;
+  S.swept=today();save();
+  const cut=fb.Timestamp.fromMillis(Date.now()-WEEK-2*36e5);
+  const stale=c=>fb.getDocs(fb.query(fb.collection(db,c),fb.where('seen','<',cut),fb.limit(20)));
+  try{(await stale('users')).forEach(d=>fb.deleteDoc(d.ref).catch(()=>{}))}catch(e){console.warn('sweep users',e.code)}
+  try{(await stale('usernames')).forEach(d=>fb.deleteDoc(d.ref).catch(()=>{}))}catch(e){console.warn('sweep names',e.code)}
+  try{
+    for(const g of (await stale('groups')).docs){
+      const mm=await fb.getDocs(fb.collection(db,'groups',g.id,'members'));
+      await Promise.all(mm.docs.map(m=>fb.deleteDoc(m.ref).catch(()=>{})));
+      await fb.deleteDoc(g.ref).catch(()=>{});
+    }
+  }catch(e){console.warn('sweep groups',e.code)}
+}
+async function register(name,pw){
+  const ref=nRef(name);
+  const ex=await fb.getDoc(ref);
+  if(ex.exists()&&ex.data().uid!==me&&!isStale(ex.data()))throw {code:'taken'};
+  const email=`${me.toLowerCase()}@users.seri.app`;
+  await fb.setDoc(ref,{uid:me,email,seen:fb.serverTimestamp()});
+  try{await authM.linkWithCredential(auth.currentUser,authM.EmailAuthProvider.credential(email,pw))}
+  catch(e){await fb.deleteDoc(ref).catch(()=>{});throw e}
+  S.username=name;S.nick=S.nick||name;S.updated=Date.now();acctReady=true;save();await pushNow();
+}
+async function login(name,pw){
+  const d=await fb.getDoc(nRef(name));
+  if(!d.exists()||isStale(d.data()))throw {code:'nouser'};
+  const old=me;
+  await pushNow();
+  const cred=await authM.signInWithEmailAndPassword(auth,d.data().email,pw);
+  Object.keys(G).forEach(unwatch);
+  me=cred.user.uid;
+  if(old&&old!==me){S.prevUid=old}
+  S.uid=me;
+  const u=await fb.getDoc(uRef());
+  if(!u.exists()||isStale(u.data())){S.username=name;await purgeAccount(true);return}
+  mergeCloud(u.data());
+  S.username=name;S.updated=Date.now();acctReady=true;S.touched=null;save();
+  await pushNow();touch();
+  S.groups.forEach(watch);render();
+}
+async function logout(){
+  await pushNow();
+  try{await authM.signOut(auth)}catch(e){}
+  wipeLocal('Çıkış yaptın. Serilerin hesabında duruyor.');
+}
+const AERR={'taken':'Bu kullanıcı adı alınmış.','nouser':'Bu kullanıcı adıyla hesap yok.','auth/wrong-password':'Şifre yanlış.','auth/invalid-credential':'Şifre yanlış.','auth/invalid-login-credentials':'Şifre yanlış.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'Bağlantı yok.','auth/credential-already-in-use':'Bu hesap zaten kullanımda.','auth/provider-already-linked':'Bu cihaz zaten bir hesaba bağlı.'};
+
+function openAccount(tab){
+  const sh=$('#acctSheet');
+  if(S.username){
+    sh.innerHTML=shead('Hesap')+`
+      <div class="prof"><span class="big0">${esc(initial(S.username))}</span><h2>@${esc(S.username)}</h2><p>Serilerin bu kullanıcı adıyla kayıtlı. Başka bir cihazda ya da tarayıcı verisi silinince aynı adla giriş yapıp geri alabilirsin.</p></div>
+      <div class="card" style="margin-top:16px">
+        <button class="act" data-logout>Çıkış yap</button>
+        <button class="act red" data-delacct>Hesabı ve serileri sil</button>
+      </div>
+      <p class="foot">1 hafta boyunca uygulamayı açmazsan hesabın ve serilerin kendiliğinden silinir.</p>`;
+  }else{
+    tab=tab||'reg';
+    sh.innerHTML=shead('Serilerini kaydet')+`
+      <div class="seg" id="acctSeg"><button data-atab="reg" class="${tab==='reg'?'sel':''}">Kayıt ol</button><button data-atab="in" class="${tab==='in'?'sel':''}">Giriş yap</button></div>
+      <p class="foot" style="padding-top:14px">${tab==='reg'?'Bir kullanıcı adı ve şifre belirle. Serilerin bu adla kaydedilir; başka cihazda ya da veriler silinirse geri alabilirsin.':'Daha önce kaydettiğin kullanıcı adı ve şifreyle giriş yap. Bu cihazdaki seriler hesabınla birleştirilir.'}</p>
+      <div class="card" style="margin-top:12px">
+        <label class="irow"><span>Kullanıcı adı</span><input id="aName" maxlength="20" placeholder="ör. murat" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="irow" style="border-top:.5px solid var(--sep)"><span>Şifre</span><input id="aPass" type="password" maxlength="64" placeholder="en az 6 karakter" autocomplete="${tab==='reg'?'new-password':'current-password'}"></label>
+      </div>
+      <div class="err" id="aErr" role="alert"></div>
+      <div style="padding:8px 16px 0"><button class="pbtn full" id="aGo">${tab==='reg'?'Kaydet':'Giriş yap'}</button></div>
+      <p class="foot">Küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter. 1 hafta boyunca uygulamayı açmazsan hesabın ve serilerin kendiliğinden silinir.</p>`;
+    const go=async()=>{
+      const name=$('#aName').value.trim().toLocaleLowerCase('tr').replace(/ı/g,'i'),pw=$('#aPass').value,err=$('#aErr');
+      err.textContent='';
+      if(!NAME_RE.test(name)){err.textContent='Kullanıcı adı 3–20 karakter olmalı: küçük harf, rakam, nokta, alt çizgi.';shake('#aName');return}
+      if(pw.length<6){err.textContent='Şifre en az 6 karakter olmalı.';shake('#aPass');return}
+      if(cloudState!=='ok'){err.textContent='Buluta bağlanılamadı, biraz sonra tekrar dene.';return}
+      const b=$('#aGo');b.disabled=true;b.textContent='Bekle…';
+      try{
+        if(tab==='reg'){await register(name,pw);toast(`Serilerin @${name} adıyla kaydedildi`)}
+        else{await login(name,pw);toast(`Hoş geldin @${name}`)}
+        closeModal('acctModal');render();
+      }catch(e){console.error(e);err.textContent=AERR[e.code]||('Olmadı: '+(e.code||'bağlantı hatası'));b.disabled=false;b.textContent=tab==='reg'?'Kaydet':'Giriş yap'}
+    };
+    setTimeout(()=>{$('#aGo').onclick=go;$('#aPass').onkeydown=e=>{if(e.key==='Enter')go()}},0);
+  }
+  openModal('acctModal');
 }
 
 /* ---------- çizim ---------- */
@@ -612,8 +777,8 @@ function allViews(){
 const sv=(p,a='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${a}>${p}</svg>`;
 const IC={
   ck:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>','width="16" height="16" stroke-width="3.2"'),
-  sound:sv('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/>','stroke-width="2"'),
-  mute:sv('<path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>','stroke-width="2"'),
+  user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>','stroke-width="2"'),
+  pen:sv('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>','width="13" height="13" stroke-width="2.6"'),
   x:sv('<path d="M6 6l12 12M18 6L6 18"/>','stroke-width="2.6" style="width:16px;height:16px"'),
   share:sv('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10H6.5A1.5 1.5 0 005 11.5v8A1.5 1.5 0 006.5 21h11a1.5 1.5 0 001.5-1.5v-8a1.5 1.5 0 00-1.5-1.5H16"/>','stroke-width="2"'),
   lock:sv('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>','width="16" height="16" stroke-width="2.2" style="color:var(--sec);flex:none"'),
@@ -629,8 +794,8 @@ const fmtToday=()=>{const d=new Date();return `${TR_GUN[d.getDay()]}, ${d.getDat
 
 function render(){
   const t=today();
-  $('#soundBtn').innerHTML=S.sound===false?IC.mute:IC.sound;
-  $('#soundBtn').setAttribute('aria-label',S.sound===false?'Sesi aç':'Sesi kapat');
+  $('#acctBtn').innerHTML=S.username?`<span class="av0" style="width:34px;height:34px;font-size:15px">${esc(initial(S.username))}</span>`:IC.user;
+  $('#acctBtn').setAttribute('aria-label',S.username?`Hesap: ${S.username}`:'Hesap: serilerini kaydet');
   $('#dateTop').textContent=fmtToday();
   const views=allViews(),has=views.length>0;
   $('#empty').hidden=has;$('#main').hidden=!has;$('#addTop').hidden=!has;
@@ -710,11 +875,8 @@ function check(id,el){
   }
   const up=addXP(gain);
   fresh=id;save();
-  const r=el.getBoundingClientRect();
   render();
-  burst(r.left+r.width/2,r.top+r.height/2,36,[h.color,...COLORS]);
-  if(stageDone){ding([523,659,784,1046]);setTimeout(()=>celebrate(h,st,up),450)}
-  else ding([660,880]);
+  if(stageDone)setTimeout(()=>celebrate(h,st,up),350);
 }
 
 function undoCheck(id){
@@ -737,7 +899,7 @@ function addHabit(){
   const name=$('#hName').value.trim();
   if(!name){shake('#hName');return}
   S.habits.push({id:uid(),name,emoji:addSel.emoji,color:addSel.color,created:today(),stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,rounds:0});
-  save();closeModal('addModal');render();ding([523,784]);
+  save();closeModal('addModal');render();
   toast(`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
 }
 function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250})}
@@ -748,11 +910,10 @@ function openAdd(){
   addSel.editId=null;
   addSel.emoji=EMOJIS[0];addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
   addSel.kind='solo';addSel.mode='solo';
-  $('#hName').value='';$('#gNick').value=S.nick||'';
+  $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
   drawPickers();drawKind();
   openModal('addModal');
-  setTimeout(()=>$('#hName').focus(),300);
 }
 function openEdit(id){
   const h=find(id);if(!h)return;
@@ -765,10 +926,8 @@ function openEdit(id){
 }
 function drawPickers(){
   const c=addSel.color;
-  $('#eGrid').style.setProperty('--c',c);
-  $('#eGrid').innerHTML=EMOJIS.map(e=>`<button data-e="${e}" class="${e===addSel.emoji?'sel':''}" aria-label="Simge ${e}" aria-pressed="${e===addSel.emoji}">${e}</button>`).join('');
   $('#cGrid').innerHTML=COLORS.map((x,i)=>`<button data-c="${x}" class="${x===c?'sel':''}" style="background:${x};--c:${x}" aria-label="${CNAMES[i]}" aria-pressed="${x===c}"></button>`).join('');
-  const p=$('#pvIco');p.textContent=addSel.emoji;p.style.background=c+'33';
+  const p=$('#emoInp');p.value=addSel.emoji;p.style.background=c+'33';
 }
 function drawKind(){
   document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.kind===addSel.kind));
@@ -876,53 +1035,13 @@ function celebrate(h,st){
       <p>${esc(h.emoji)} ${esc(h.name)}: ${st.days} gün üst üste ${h.shared?'birlikte yaptınız':'yaptın'}. Sıradaki hedef ${nx.days} gün.</p>`;
   }
   $('#celebSheet').innerHTML=`<div class="cel">${body}${pathHTML(h,c)}<button class="pbtn full" data-close style="background:${h.mastered?'#FFD60A':c};color:${h.mastered?'#000':ink(c)}">Devam</button></div>`;
-  openModal('celebModal');rain();
+  openModal('celebModal');
 }
 function levelUp(){}
 
 /* ---------- efektler ---------- */
 let tt;
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),3400)}
-function floatXP(x,y,txt){const e=document.createElement('div');e.className='xpfloat';e.textContent=txt;e.style.left=x+'px';e.style.top=(y-10)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1200)}
-
-const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
-function resize(){const d=window.devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',resize);resize();
-function burst(x,y,n=40,colors=COLORS){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2,v=3+Math.random()*7;
-    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,life:60+Math.random()*40,r:5+Math.random()*5,c:colors[i%colors.length],rot:Math.random()*6,vr:(Math.random()-.5)*.35,sq:Math.random()<.55});
-  }
-  if(!raf)raf=requestAnimationFrame(tick);
-}
-function tick(){
-  cx.clearRect(0,0,innerWidth,innerHeight);
-  parts=parts.filter(p=>p.life>0);
-  for(const p of parts){
-    p.vy+=.25;p.vx*=.98;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life--;
-    cx.save();cx.globalAlpha=Math.min(1,p.life/30);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;
-    if(p.sq)cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);else{cx.beginPath();cx.arc(0,0,p.r/2,0,7);cx.fill()}
-    cx.restore();
-  }
-  raf=parts.length?requestAnimationFrame(tick):0;
-}
-function rain(k=5){for(let i=0;i<k;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.2),60),i*170)}
-
-let AC;
-function ding(notes){
-  if(S.sound===false)return;
-  try{
-    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
-    const t0=AC.currentTime;
-    notes.forEach((f,i)=>{
-      const o=AC.createOscillator(),g=AC.createGain(),s=t0+i*.09;
-      o.type='triangle';o.frequency.value=f;
-      g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.16,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.35);
-      o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.4);
-    });
-  }catch(e){}
-}
 
 /* ---------- olaylar ---------- */
 document.addEventListener('click',e=>{
@@ -940,12 +1059,15 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-open-add]'))return openAdd();
   if(t.closest('[data-close]'))return t.closest('.modal').classList.remove('open');
   if(t.classList.contains('modal'))return t.classList.remove('open');
-  if(b=t.closest('[data-e]')){addSel.emoji=b.dataset.e;return drawPickers()}
   if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;return drawPickers()}
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}
+  if(t.closest('#acctBtn'))return openAccount();
+  if(b=t.closest('[data-atab]'))return openAccount(b.dataset.atab);
+  if(t.closest('[data-logout]')){if(confirm('Çıkış yapılsın mı? Serilerin hesabında kalır, bu cihazdan kaldırılır.'))logout();return}
+  if(t.closest('[data-delacct]')){if(confirm('Hesabın ve tüm serilerin kalıcı olarak silinsin mi?'))purgeAccount(false);return}
   if(b=t.closest('[data-rejoin]')){rejoin(b.dataset.rejoin);return}
   if(b=t.closest('[data-forget]')){const id=b.dataset.forget;unwatch(id);S.groups=S.groups.filter(x=>x!==id);save();render();return}
   if(b=t.closest('[data-leave]')){if(confirm('Gruptan ayrılmak istiyor musun? Bu gruptaki ilerlemen silinir.'))leaveGroup(b.dataset.leave);return}
@@ -960,10 +1082,22 @@ document.addEventListener('click',e=>{
   }
 });
 $('#addBtn').onclick=addHabit;
+/* simge: kullanıcı kendi klavyesinden emoji seçer */
+const SEG=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('tr',{granularity:'grapheme'}):null;
+const graphemes=v=>SEG?[...SEG.segment(v)].map(x=>x.segment):Array.from(v);
+const isEmoji=g=>/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
+const emo=$('#emoInp');
+emo.addEventListener('focus',()=>setTimeout(()=>emo.select(),0));
+emo.addEventListener('input',()=>{
+  const gs=graphemes(emo.value).filter(isEmoji);
+  const pick=gs.find(g=>g!==addSel.emoji)||gs[0];
+  if(pick){addSel.emoji=pick;drawPickers();emo.blur()}
+  else{if(emo.value)toast('Klavyende emoji tuşuna geçip bir simge seç');emo.value=addSel.emoji}
+});
+emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();emo.blur()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))});
 
-$('#soundBtn').onclick=()=>{S.sound=S.sound===false;save();render();if(S.sound)ding([660])};
 
 
 /* büyük başlık kayınca üst çubuk belirginleşsin */
@@ -975,7 +1109,8 @@ function dayTick(){if(today()!==lastDay){lastDay=today();audit();Object.keys(G).
 setInterval(dayTick,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick()});
 
-audit();render();initCloud();
+audit();save();render();initCloud();
+try{const m=sessionStorage.getItem('seri-msg');if(m){sessionStorage.removeItem('seri-msg');setTimeout(()=>toast(m),500)}}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>

@@ -59,11 +59,11 @@ input{font:inherit;color:inherit;letter-spacing:inherit}
 .lt .nbtns{transform:translateY(1.5px)}
 /* ana ekran uygulaması: iOS durum çubuğu ve gölgesinin altında kal */
 @media (display-mode:standalone){
-  .lt{padding-top:calc(max(env(safe-area-inset-top),50px) + 26px)}
-  .topbar>div{padding-top:calc(max(env(safe-area-inset-top),50px) + 6px)}
+  .lt{padding-top:calc(env(safe-area-inset-top) + 26px)}
+  .topbar>div{padding-top:calc(env(safe-area-inset-top) + 10px)}
 }
-html.pwa .lt{padding-top:calc(max(env(safe-area-inset-top),50px) + 26px)}
-html.pwa .topbar>div{padding-top:calc(max(env(safe-area-inset-top),50px) + 6px)}
+html.pwa .lt{padding-top:calc(env(safe-area-inset-top) + 26px)}
+html.pwa .topbar>div{padding-top:calc(env(safe-area-inset-top) + 10px)}
 .lt small{display:block;font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:-.08px}
 .lt h1{font-size:34px;font-weight:700;letter-spacing:.37px;line-height:41px;margin-top:2px}
 

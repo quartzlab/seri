@@ -41,15 +41,21 @@ input{font:inherit;color:inherit;letter-spacing:inherit}
 .wrap{max-width:560px;margin:0 auto;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 
 /* üst çubuk */
-.nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
-.nav.solid{background:var(--bar);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-bottom-color:var(--sep)}
-.ntitle{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;pointer-events:none}
-.nav.solid .ntitle{opacity:1}
+.nbtns{display:flex;gap:10px;flex:none}
+/* kaydırınca beliren ince üst çubuk */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--bar);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid var(--sep);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .2s}
+.topbar.show{opacity:1;transform:none;pointer-events:auto}
+.topbar>div{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 16px 6px 20px}
+.topbar b{font-size:17px;font-weight:600}
+.topbar .gbtn{width:36px;height:36px}
+.topbar .gbtn svg{width:17px;height:17px}
 .gbtn{width:44px;height:44px;flex:none;border-radius:22px;border:.5px solid var(--glassline);background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:grid;place-items:center;color:var(--label);transition:transform .2s var(--spring)}
 .gbtn:active{transform:scale(.9)}
 .gbtn svg{width:20px;height:20px}
 .gbtn.tint{background:var(--acc);border-color:transparent;color:#fff}
-.lt{padding:2px 20px 0}
+.lt{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 0 20px}
+.lt>div:first-child{min-width:0}
+.lt .nbtns{transform:translateY(1.5px)}
 .lt small{display:block;font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:-.08px}
 .lt h1{font-size:34px;font-weight:700;letter-spacing:.37px;line-height:41px;margin-top:2px}
 
@@ -223,12 +229,11 @@ button.chk:active span{transform:scale(.82)}
 <body>
 
 <div class="wrap">
-  <header class="nav" id="nav">
-    <span class="ntitle" aria-hidden="true">Seri</span>
-    <button class="gbtn" id="acctBtn" aria-label="Hesap"></button>
-    <button class="gbtn tint" id="addTop" data-open-add aria-label="Yeni alışkanlık" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <header class="topbar" id="bar" inert><div><b>Seri</b><span class="nbtns"><button class="gbtn" data-acct aria-label="Hesap"></button><button class="gbtn tint" data-open-add data-addbtn aria-label="Yeni alışkanlık" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span></div></header>
+  <header class="lt">
+    <div><small id="dateTop"></small><h1>Seri</h1></div>
+    <span class="nbtns"><button class="gbtn" data-acct aria-label="Hesap"></button><button class="gbtn tint" data-open-add data-addbtn aria-label="Yeni alışkanlık" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
   </header>
-  <div class="lt"><small id="dateTop"></small><h1>Seri</h1></div>
 
   <main id="main"></main>
 
@@ -794,11 +799,13 @@ const fmtToday=()=>{const d=new Date();return `${TR_GUN[d.getDay()]}, ${d.getDat
 
 function render(){
   const t=today();
-  $('#acctBtn').innerHTML=S.username?`<span class="av0" style="width:34px;height:34px;font-size:15px">${esc(initial(S.username))}</span>`:IC.user;
-  $('#acctBtn').setAttribute('aria-label',S.username?`Hesap: ${S.username}`:'Hesap: serilerini kaydet');
+  document.querySelectorAll('[data-acct]').forEach(b=>{
+    b.innerHTML=S.username?`<span class="av0" style="width:100%;height:100%;font-size:15px">${esc(initial(S.username))}</span>`:IC.user;
+    b.setAttribute('aria-label',S.username?`Hesap: ${S.username}`:'Hesap: serilerini kaydet');
+  });
   $('#dateTop').textContent=fmtToday();
   const views=allViews(),has=views.length>0;
-  $('#empty').hidden=has;$('#main').hidden=!has;$('#addTop').hidden=!has;
+  $('#empty').hidden=has;$('#main').hidden=!has;document.querySelectorAll('[data-addbtn]').forEach(b=>b.hidden=!has);
   if(!has){$('#main').innerHTML='';return}
   const live=views.filter(h=>!h.loading),act=live.filter(h=>!h.mastered);
   const todo=views.filter(h=>h.loading||(!h.mastered&&h.lastDate!==t));
@@ -1064,7 +1071,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}
-  if(t.closest('#acctBtn'))return openAccount();
+  if(t.closest('[data-acct]'))return openAccount();
   if(b=t.closest('[data-atab]'))return openAccount(b.dataset.atab);
   if(t.closest('[data-logout]')){if(confirm('Çıkış yapılsın mı? Serilerin hesabında kalır, bu cihazdan kaldırılır.'))logout();return}
   if(t.closest('[data-delacct]')){if(confirm('Hesabın ve tüm serilerin kalıcı olarak silinsin mi?'))purgeAccount(false);return}
@@ -1101,7 +1108,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 
 
 /* büyük başlık kayınca üst çubuk belirginleşsin */
-addEventListener('scroll',()=>$('#nav').classList.toggle('solid',scrollY>38),{passive:true});
+addEventListener('scroll',()=>{const on=scrollY>60,b=$('#bar');if(b.classList.contains('show')!==on){b.classList.toggle('show',on);b.inert=!on}},{passive:true});
 
 /* gün değişince kontrol */
 let lastDay=today();

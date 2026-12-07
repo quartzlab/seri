@@ -18,6 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>if(navigator.standalone)document.documentElement.classList.add('pwa')</script>
 <style>
 :root{
   --bg:#F2F2F7;--card:#FFFFFF;--sheet:#F2F2F7;--sheetcard:#FFFFFF;--label:#000;--sec:rgba(60,60,67,.72);--ter:rgba(60,60,67,.3);
@@ -56,6 +57,13 @@ input{font:inherit;color:inherit;letter-spacing:inherit}
 .lt{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 0 20px}
 .lt>div:first-child{min-width:0}
 .lt .nbtns{transform:translateY(1.5px)}
+/* ana ekran uygulaması: iOS durum çubuğu ve gölgesinin altında kal */
+@media (display-mode:standalone){
+  .lt{padding-top:calc(max(env(safe-area-inset-top),50px) + 26px)}
+  .topbar>div{padding-top:calc(max(env(safe-area-inset-top),50px) + 6px)}
+}
+html.pwa .lt{padding-top:calc(max(env(safe-area-inset-top),50px) + 26px)}
+html.pwa .topbar>div{padding-top:calc(max(env(safe-area-inset-top),50px) + 6px)}
 .lt small{display:block;font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:-.08px}
 .lt h1{font-size:34px;font-weight:700;letter-spacing:.37px;line-height:41px;margin-top:2px}
 

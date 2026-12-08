@@ -155,6 +155,13 @@ button.chk:active span{transform:scale(.82)}
 .irow input{flex:1;min-width:0;border:0;background:none;outline:none;text-align:right;font-size:17px}
 .irow input::placeholder{color:var(--ter)}
 .irow+.irow{border-top:.5px solid var(--sep)}
+/* aralıklı seri: sıklık seçici */
+.step{margin-left:auto;display:flex;align-items:center;gap:8px}
+.step button{width:32px;height:32px;border-radius:16px;background:var(--fill2);color:var(--acc);font-size:20px;line-height:1;display:grid;place-items:center}
+.step button:disabled{opacity:.35}
+.step output{min-width:96px;text-align:center;font-size:17px}
+.nx{display:block;font-size:13px;color:var(--sec);margin-top:3px}
+.nx.due{color:#FF9F0A}
 .irow>span:first-child{flex:none;min-width:96px}
 .cols{padding:14px 18px;display:flex;justify-content:space-between}
 .cols button{width:36px;height:36px;border-radius:18px;transition:transform .2s var(--spring),box-shadow .2s}
@@ -293,6 +300,8 @@ button.chk:active span{transform:scale(.82)}
     </div>
     <span class="lbl">Renk</span>
     <div class="card cols" id="cGrid"></div>
+    <div id="everyBox"><span class="lbl">Sıklık</span>
+      <div class="card"><div class="irow"><span>Ne sıklıkla?</span><span class="step"><button type="button" data-every="-1" aria-label="Daha sık">−</button><output id="everyOut">Her gün</output><button type="button" data-every="1" aria-label="Daha seyrek">+</button></span></div></div></div>
     <p class="foot" id="stagesInfo">Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.</p>
   </div>
 </div>
@@ -369,10 +378,24 @@ function addXP(n){
   return up;
 }
 
+/* ---------- aralıklı seri: en geç N günde bir ---------- */
+const iv=h=>h&&!h.group&&h.every>1?h.every:0;
+const dnum=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+/* son gün: son seanstan N gün sonra. seri yoksa (hiç yapılmamış ya da bozulmuş) null */
+const ivDue=h=>h.lastDate&&h.streak>0?addDays(h.lastDate,h.every):null;
+const ivLeft=(h,t)=>{const d=ivDue(h);return d?dnum(d)-dnum(t):-1};
+const everyTxt=n=>n>1?`${n} günde bir`:'Her gün';
+const nextTxt=(h,t)=>{const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
+
 /* ---------- yerel: gün atlandıysa seriyi kır ---------- */
 function audit(){
   const y=addDays(today(),-1);const broken=[];
   S.habits.forEach(h=>{
+    if(iv(h)){
+      if(h.streak>0&&ivDue(h)<today()){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
+      if(h.undo&&h.undo.date!==today())delete h.undo;
+      return;
+    }
     if(h.mastered||!h.lastDate)return;
     if(h.lastDate<y){
       if(h.progress>0){h.progress=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
@@ -383,7 +406,7 @@ function audit(){
   if(broken.length){
     save();
     const h=broken[0],st=STAGES[h.stageIdx];
-    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. ${st.icon} ${st.name} bölümü baştan başlıyor.`+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
+    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.icon} ${st.name} bölümü baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
   }
 }
 
@@ -966,7 +989,8 @@ const IC={
   share:sv('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10H6.5A1.5 1.5 0 005 11.5v8A1.5 1.5 0 006.5 21h11a1.5 1.5 0 001.5-1.5v-8a1.5 1.5 0 00-1.5-1.5H16"/>','stroke-width="2"'),
   lock:sv('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>','width="16" height="16" stroke-width="2.2" style="color:var(--sec);flex:none"'),
   okc:'<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Tamam" style="flex:none"><circle cx="12" cy="12" r="11" fill="#30D158"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  people:c=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><path d="M16 5.2a3 3 0 010 5.6M18 14.4c1.7.7 2.7 2.2 3 4.6"/></svg>`
+  people:c=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><path d="M16 5.2a3 3 0 010 5.6M18 14.4c1.7.7 2.7 2.2 3 4.6"/></svg>`,
+  rep:c=>`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg>`,
 };
 const SYMP=['<path d="M12.6 1.5c.9 3.7 6.4 6.4 6.4 12.2A7 7 0 015 13.9c0-2.9 1.5-5 3.1-6.4-.1 2.5 1.1 4 2.6 4 .1-3.6-.6-6.4 1.9-10z"/>','<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>','<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>','<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>'];
 const sym=(i,c,s=13)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="fill:${c};flex:none" aria-hidden="true">${SYMP[i]}</svg>`;
@@ -985,8 +1009,10 @@ function render(){
   const views=allViews(),has=views.length>0;
   $('#empty').hidden=has;$('#main').hidden=!has;document.querySelectorAll('[data-addbtn]').forEach(b=>b.hidden=!has);
   if(!has){$('#main').innerHTML='';return}
-  const live=views.filter(h=>!h.loading),act=live.filter(h=>!h.mastered);
-  const todo=views.filter(h=>h.loading||(!h.mastered&&h.lastDate!==t));
+  /* aralıklı seriler son günleri gelene kadar kendi bölümünde bekler, bugünün sayacına girmez */
+  const wait=views.filter(h=>!h.loading&&iv(h)&&h.lastDate!==t&&ivLeft(h,t)>0);
+  const live=views.filter(h=>!h.loading),act=live.filter(h=>!h.mastered&&!wait.includes(h));
+  const todo=views.filter(h=>h.loading||(!h.mastered&&h.lastDate!==t&&!wait.includes(h)));
   const done=act.filter(h=>h.lastDate===t),mast=live.filter(h=>h.mastered);
   let html='';
   if(act.length){
@@ -997,6 +1023,7 @@ function render(){
   const sec=(ti,n)=>`<div class="hdr"><h2>${ti}</h2><span>${n}</span></div>`;
   if(todo.length)html+=sec('Yapılacak',todo.length)+`<div class="list">${todo.map(h=>h.loading?loadingRow(h):rowHTML(h,t)).join('')}</div>`;
   if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>!h.group&&h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
+  if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>ivLeft(a,t)-ivLeft(b,t)).map(h=>rowHTML(h,t)).join('')}</div>`;
   if(mast.length)html+=sec('Bitenler',mast.length)+`<div class="list">${mast.map(h=>rowHTML(h,t)).join('')}</div>`;
   $('#main').innerHTML=html;
   views.forEach(h=>{if(!h.loading)seen.add(h.id)});
@@ -1027,10 +1054,13 @@ function rowHTML(h,t){
   const c=col(h.color),idx=Math.min(h.stageIdx||0,3),st=STAGES[idx],doneToday=h.lastDate===t;
   const prog=h.mastered?st.days:(h.progress||0);
   const kind=h.group?(h.shared?'Ortak · ':'Grup · '):'';
-  const sub=h.mastered
+  const N=iv(h),left=N?ivLeft(h,t):0;
+  const sub=N
+    ?`${IC.rep(c)}<em>${everyTxt(N)}${h.streak?` · ${h.streak} seans`:''}</em>`
+    :h.mastered
     ?`${sym(3,'#FFD60A',14)}<em>${kind}Efsane · ${h.shared?'birlikte bitirdiniz':'40 günü bitirdin'}${h.rounds?` · ${h.rounds+1}. tur`:''}</em>`
     :`${sym(idx,c)}<em>${kind}${st.name} ${prog}/${st.days}${h.streak?` · ${h.streak} gün seri`:''}</em>`;
-  const extra=h.group?memberLine(h,t):`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
+  const extra=h.group?memberLine(h,t):N?`<span class="nx ${!doneToday&&left===0?'due':''}">${doneToday?`Sonraki en geç ${nextTxt(h,t)}`:left===0?'Bugün son gün':left>0?`${left} gün kaldı`:h.total?'Seri sıfırlandı, yeniden başla':'İlk seansı yap'}</span>`:`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
   let chk;
   const cs=`style="--c:${c};--k:${ink(c)}"`;
   if(h.mastered)chk=`<span class="chk"></span>`;
@@ -1047,6 +1077,12 @@ function check(id,el){
   if(!h||h.mastered||h.lastDate===t)return;
   const {undo,...snap}=h;
   h.undo={snap:JSON.stringify(snap),xp:S.xp,level:S.level,date:t};
+  if(iv(h)){
+    const alive=h.streak>0&&ivDue(h)>=t;
+    h.streak=alive?h.streak+1:1;h.best=Math.max(h.best||0,h.streak);
+    h.total=(h.total||0)+1;h.history.push(t);h.lastDate=t;
+    addXP(10);fresh=id;save();render();return;
+  }
   h.streak=h.lastDate===addDays(t,-1)?(h.streak||0)+1:1;
   h.best=Math.max(h.best||0,h.streak);
   h.total=(h.total||0)+1;
@@ -1085,18 +1121,19 @@ function addHabit(){
   if(addSel.kind==='group')return createGroup();
   const name=$('#hName').value.trim();
   if(!name){shake('#hName');return}
-  S.habits.push({id:uid(),name,emoji:addSel.emoji,color:addSel.color,created:today(),stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,rounds:0});
+  const every=addSel.every>1?addSel.every:0;
+  S.habits.push({id:uid(),name,emoji:addSel.emoji,color:addSel.color,created:today(),stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,rounds:0,...(every?{every}:{})});
   save();closeModal('addModal');render();
-  toast(`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
+  toast(every?`${addSel.emoji} Seri başladı: ${everyTxt(every)}`:`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
 }
 function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250})}
 
 /* ---------- pencereler ---------- */
-const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo'};
+const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo',every:1};
 function openAdd(){
   addSel.editId=null;
   addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
-  addSel.kind='solo';addSel.mode='solo';
+  addSel.kind='solo';addSel.mode='solo';addSel.every=1;
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
   drawPickers();drawKind();
@@ -1124,6 +1161,14 @@ function drawKind(){
   document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.kind===addSel.kind));
   document.querySelectorAll('#modeSel button').forEach(b=>b.classList.toggle('sel',b.dataset.mode===addSel.mode));
   $('#groupOpts').hidden=addSel.kind!=='group';
+  /* sıklık yalnızca yeni kişisel alışkanlıkta seçilir; sonradan değişmez */
+  const n=addSel.every||1;
+  $('#everyBox').hidden=addSel.kind==='group'||!!addSel.editId;
+  $('#everyOut').textContent=everyTxt(n);
+  $('[data-every="-1"]').disabled=n<=1;$('[data-every="1"]').disabled=n>=7;
+  $('#stagesInfo').textContent=addSel.kind!=='group'&&n>1
+    ?`En geç ${n} günde bir yap; erken yapmak da sayılır. Süre dolarsa seri sıfırlanır. Bu seride bölümler yok, seanslar sayılır.`
+    :'Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.';
   setAddBtn();
 }
 function setAddBtn(){$('#addBtn').textContent=addSel.editId?'Kaydet':addSel.kind==='group'?'Oluştur':'Ekle'}
@@ -1138,10 +1183,10 @@ function stageRows(h,c){
     return `<div class="st ${on?'':'lock'}"><span class="sym" style="background:${on?c+'33':'var(--fill2)'}">${sym(i,on?c:'var(--sec)',17)}</span><span class="t">${cur?`<b style="font-weight:600">${s.name}</b>`:s.name}<small>${s.days} gün üst üste${cur?' · şu an buradasın':''}</small></span>${right}</div>`;
   }).join('');
 }
-const tiles=(h,a,b)=>`<div class="tiles">
-  <div class="tile"><small>${sym(0,'#FF9F0A',12)}${a}</small><b>${h.streak||0}<span>gün</span></b></div>
-  <div class="tile"><small>En iyi seri</small><b>${h.best||0}<span>gün</span></b></div>
-  <div class="tile"><small>${h.group?'Senin toplamın':'Toplam'}</small><b>${h.total||0}<span>gün</span></b></div>
+const tiles=(h,a,b,u='gün')=>`<div class="tiles">
+  <div class="tile"><small>${sym(0,'#FF9F0A',12)}${a}</small><b>${h.streak||0}<span>${u}</span></b></div>
+  <div class="tile"><small>En iyi seri</small><b>${h.best||0}<span>${u}</span></b></div>
+  <div class="tile"><small>${h.group?'Senin toplamın':'Toplam'}</small><b>${h.total||0}<span>${u}</span></b></div>
   <div class="tile"><small>${b}</small><b>${h.breaks||0}</b></div></div>`;
 /* serinin başlangıcından bu yana geçen gün (haritanın başlığı ve konumu için) */
 function heatAge(h){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
@@ -1163,8 +1208,9 @@ function openDetail(id){
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
-    ${tiles(h,'Mevcut seri','Bozulan seri')}
-    <span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>
+    ${iv(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
+    ${iv(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${everyTxt(h.every)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${ivLeft(h,t)===0&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?'Bugün yapıldı · en geç '+nextTxt(h,t):ivLeft(h,t)===0?'Bugün son gün':'En geç '+nextTxt(h,t)}</span></div></div>`
+      :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
     <div class="card" style="margin-top:24px">
       ${h.undo&&h.lastDate===t?`<button class="act" data-undo="${h.id}">Bugünü geri al</button>`:''}
@@ -1259,6 +1305,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;return drawPickers()}
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
+  if(b=t.closest('[data-every]')){addSel.every=Math.min(7,Math.max(1,(addSel.every||1)+Number(b.dataset.every)));return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}
   if(t.closest('[data-acct]'))return openAccount();

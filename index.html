@@ -389,6 +389,7 @@ const dnum=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/86
 const ivDue=h=>h.lastDate&&h.streak>0?addDays(h.lastDate,h.every):null;
 const ivLeft=(h,t)=>{const d=ivDue(h);return d?dnum(d)-dnum(t):-1};
 const everyTxt=n=>n>1?`${n} günde bir`:'Her gün';
+const capTR=s=>s?s[0].toLocaleUpperCase('tr')+s.slice(1):s;
 const nextTxt=(h,t)=>{const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
 
 /* ---------- yerel: gün atlandıysa seriyi kır ---------- */
@@ -1288,7 +1289,7 @@ function openDetail(id){
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
     ${iv(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
-    ${iv(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${everyTxt(h.every)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${ivLeft(h,t)===0&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?'Bugün yapıldı · en geç '+nextTxt(h,t):ivLeft(h,t)===0?'Bugün son gün':'En geç '+nextTxt(h,t)}</span></div></div>`
+    ${iv(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${everyTxt(h.every)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${ivLeft(h,t)===0&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
     <div class="card" style="margin-top:24px">

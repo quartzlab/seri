@@ -162,6 +162,15 @@ button.chk:active span{transform:scale(.82)}
 .step output{min-width:96px;text-align:center;font-size:17px}
 .nx{display:block;font-size:13px;color:var(--sec);margin-top:3px}
 .nx.due{color:#FF9F0A}
+/* arkadaşlar ve istekler */
+.rq{display:flex;gap:6px;padding:0 12px 0 4px;align-items:center;flex:none}
+.frow{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px}
+.frow+.frow{border-top:.5px solid var(--sep)}
+.frow .av2{width:32px;height:32px;font-size:14px}
+.frow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:17px}
+.frow input::placeholder{color:var(--ter)}
+.inb .sub,.inb .sub em{white-space:normal;overflow:visible;text-overflow:clip}
 .irow>span:first-child{flex:none;min-width:96px}
 .cols{padding:14px 18px;display:flex;justify-content:space-between}
 .cols button{width:36px;height:36px;border-radius:18px;transition:transform .2s var(--spring),box-shadow .2s}
@@ -351,7 +360,7 @@ const isEmoji=g=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test
 const emoHTML=e=>{const g=graphemes(e).filter(isEmoji).slice(0,3);if(!g.length)g.push(String(e||''));const n=g.length;return `<span class="em${n>1?' e'+n:''}">${g.map(x=>`<i>${esc(x)}</i>`).join('')}</span>`};
 
 let S=load();
-S.groups=S.groups||[];S.gseen=S.gseen||{};
+S.groups=S.groups||[];S.gseen=S.gseen||{};S.friends=S.friends||{};
 /* 1 hafta açılmadıysa (kayıtsız kullanıcı) seriler silinir; gruplardaki üyelik de bulut bağlanınca kaldırılır */
 if(!S.username&&S.lastOpen&&Date.now()-S.lastOpen>7*864e5&&(S.habits.length||S.groups.length)){
   S={habits:[],xp:0,level:1,groups:[],gseen:{},leave:S.groups,uid:S.uid,prevUid:S.prevUid};
@@ -368,7 +377,7 @@ function load(){
 }
 /* silinen alışkanlıkları ve ayrılınan grupları hatırla: hesap eşitlenirken geri gelmesinler */
 function markGone(k){S.gone=S.gone||{};S.gone[k]=Date.now()}
-function unGone(k){if(S.gone)delete S.gone[k]}
+function unGone(k){S.gone=S.gone||{};S.gone[k]=-Date.now()}
 function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush()}
 const find=id=>S.habits.find(h=>h.id===id);
 
@@ -443,7 +452,7 @@ async function initCloud(){
     await accountBoot();
     (S.leave||[]).forEach(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{}));delete S.leave;
     S.groups.forEach(watch);
-    touch();sweep();
+    touch();sweep();startInbox();
     handleHash();
     addEventListener('hashchange',handleHash);
     render();
@@ -652,13 +661,13 @@ async function handleHash(){
     showJoin(gid,d,ms.docs.map(x=>x.data().nick));
   }catch(e){console.error(e);toast('Grup açılamadı')}
 }
-function showJoin(gid,d,nicks){
+function showJoin(gid,d,nicks,after){
   const c=col(d.color),shared=d.mode==='shared';
   $('#joinSheet').innerHTML=shead('Gruba katıl')+`
     <div class="dh c"><span class="ico" style="background:${esc(c)}33">${emoHTML(d.emoji)}</span><div><h2>${esc(d.name)}</h2><p>${nicks.length} kişi · ${nicks.slice(0,4).map(esc).join(', ')}${nicks.length>4?'…':''}</p></div></div>
     <span class="lbl">Seri türü</span>
     <div class="card"><div class="opt"><span class="t">${shared?'Ortak seri':'Herkes kendi serisi'}<small>${shared?'Gün, ancak herkes yapınca sayılır.':'Aynı hedef, ayrı ilerleme.'}</small></span></div></div>
-    <div class="card" style="margin-top:12px"><label class="irow"><span>Takma adın</span><input id="jNick" maxlength="20" placeholder="ör. Ayşe" value="${esc(S.nick||'')}" autocomplete="off"></label></div>
+    <div class="card" style="margin-top:12px"><label class="irow"><span>Takma adın</span><input id="jNick" maxlength="20" placeholder="ör. Ayşe" value="${esc(S.nick||S.username||'')}" autocomplete="off"></label></div>
     <div style="padding:20px 16px 0"><button class="pbtn full" id="joinBtn">Gruba katıl</button></div>`;
   openModal('joinModal');
   $('#joinBtn').onclick=async()=>{
@@ -667,10 +676,93 @@ function showJoin(gid,d,nicks){
     try{
       await fb.setDoc(mRef(gid),newMember(nick,today()));
       S.nick=nick;unGone('g:'+gid);S.groups.push(gid);save();watch(gid);
-      closeModal('joinModal');
+      closeModal('joinModal');if(after)after();
       toast(`${d.emoji} ${d.name} grubuna katıldın!`);
     }catch(e){console.error(e);toast('Katılamadın: '+(e.code||'bağlantı hatası'));$('#joinBtn').disabled=false;$('#joinBtn').textContent='Gruba katıl'}
   };
+}
+
+/* ================= ARKADAŞLAR ve İSTEKLER =================
+   inbox/{alıcı}/items: arkadaşlık isteği (friend), kabul bildirimi (accept), grup daveti (group).
+   Yalnızca hesabı (kullanıcı adı) olanlar arkadaş ekleyebilir. */
+const inRef=u=>fb.collection(db,'inbox',u,'items');
+const itRef=(u,id)=>fb.doc(db,'inbox',u,'items',id);
+let INBOX=[],inboxOff=null;
+function startInbox(){
+  if(!fb||!S.username||inboxOff)return;
+  inboxOff=fb.onSnapshot(inRef(me),qs=>{
+    const items=[];qs.forEach(d=>items.push({id:d.id,...d.data()}));
+    items.filter(x=>x.type==='accept').forEach(x=>{
+      if(!S.friends[x.from]){S.friends[x.from]=x.fromName;unGone('f:'+x.from);save();toast(`@${x.fromName} arkadaşlık isteğini kabul etti`)}
+      fb.deleteDoc(itRef(me,x.id)).catch(()=>{});
+    });
+    INBOX=items.filter(x=>x.type==='friend'||x.type==='group').sort((a,b)=>ms(b.at)-ms(a.at));
+    render();drawFriends();
+  },e=>console.warn('inbox',e.code));
+}
+const send=(u,id,data)=>fb.setDoc(itRef(u,id),{...data,from:me,fromName:S.username,at:fb.serverTimestamp()});
+function inboxRow(x){
+  const by=`<b style="font-weight:600">@${esc(x.fromName)}</b>`;
+  const [ic,bg,ti,sub,yes]=x.type==='group'
+    ?[emoHTML(x.gemoji),col(x.gcolor)+'33',esc(x.gname),`${by} seni bu gruba davet etti`,'Katıl']
+    :[`<span class="av2" style="background:${nickColor(x.fromName)}">${esc(initial(x.fromName))}</span>`,'transparent',`@${esc(x.fromName)}`,'Seni arkadaş olarak eklemek istiyor','Kabul'];
+  return `<div class="row inb"><div class="rmain" style="cursor:default"><span class="ico" style="background:${bg}">${ic}</span><span class="mid"><span class="ttl">${ti}</span><span class="sub"><em>${sub}</em></span></span></div><div class="rq"><button class="cap sm tint" data-inyes="${esc(x.id)}">${yes}</button><button class="cap sm" data-inno="${esc(x.id)}" aria-label="Reddet">${IC.x}</button></div></div>`;
+}
+async function inboxYes(id){
+  const x=INBOX.find(i=>i.id===id);if(!x)return;
+  const drop=()=>fb.deleteDoc(itRef(me,id)).catch(()=>{});
+  if(x.type==='friend'){
+    S.friends[x.from]=x.fromName;unGone('f:'+x.from);save();
+    await send(x.from,'a_'+me,{type:'accept'}).catch(e=>console.warn(e));
+    drop();toast(`@${x.fromName} artık arkadaşın`);drawFriends();return;
+  }
+  const gid=x.gid;
+  if(S.groups.includes(gid)){drop();toast('Zaten bu gruptasın 👋');return}
+  try{
+    const s=await fb.getDoc(gRef(gid));
+    if(!s.exists()){drop();toast('Bu grup artık yok');return}
+    const ms_=await fb.getDocs(fb.collection(db,'groups',gid,'members'));
+    if(ms_.docs.some(d=>d.id===me)){unGone('g:'+gid);S.groups.push(gid);save();watch(gid);drop();toast('Gruba geri döndün 👋');return}
+    showJoin(gid,s.data(),ms_.docs.map(d=>d.data().nick),drop);
+  }catch(e){console.error(e);toast('Grup açılamadı')}
+}
+async function addFriend(){
+  const inp=$('#fName'),err=$('#fErr');err.textContent='';
+  const name=inp.value.trim().replace(/^@/,'').toLocaleLowerCase('tr').replace(/ı/g,'i');
+  if(!NAME_RE.test(name)){err.textContent='Kullanıcı adını doğru yaz (3–20 karakter).';shake('#fName');return}
+  if(name===S.username){err.textContent='Kendini ekleyemezsin 🙂';return}
+  if(Object.values(S.friends).includes(name)){err.textContent=`@${name} zaten arkadaşın.`;return}
+  const b=$('#fAdd');b.disabled=true;
+  try{
+    const d=await fb.getDoc(nRef(name));
+    if(!d.exists()||isStale(d.data())){err.textContent='Bu kullanıcı adıyla hesap yok.';return}
+    const u=d.data().uid;
+    const theirs=INBOX.find(x=>x.type==='friend'&&x.from===u);
+    if(theirs){await inboxYes(theirs.id);inp.value='';return}
+    await send(u,'f_'+me,{type:'friend'});
+    inp.value='';toast(`@${name} kullanıcısına arkadaşlık isteği gönderildi`);
+  }catch(e){console.error(e);err.textContent='Gönderilemedi: '+(e.code||'bağlantı hatası')}
+  finally{b.disabled=false}
+}
+function friendsHTML(){
+  const fr=Object.entries(S.friends).sort((a,b)=>a[1].localeCompare(b[1],'tr'));
+  return fr.map(([u,n])=>`<div class="frow"><span class="av2" style="background:${nickColor(n)}">${esc(initial(n))}</span><span class="n">@${esc(n)}</span><button class="cap sm" data-unfriend="${esc(u)}">Çıkar</button></div>`).join('')
+    +`<div class="frow"><input id="fName" placeholder="Kullanıcı adıyla ekle" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="21" enterkeyhint="send"><button class="cap sm tint" id="fAdd">Ekle</button></div>`;
+}
+function drawFriends(){const c=$('#frCard');if(!c||document.activeElement&&document.activeElement.id==='fName')return;c.innerHTML=friendsHTML();bindFriends()}
+function bindFriends(){const a=$('#fAdd');if(!a)return;a.onclick=addFriend;$('#fName').onkeydown=e=>{if(e.key==='Enter')addFriend()}}
+/* grup ekranı: arkadaşlara uygulama içinden davet */
+function inviteHTML(gid,h){
+  if(!S.username)return `<span class="lbl">Arkadaşlarını davet et</span><div class="card"><button class="act" data-acct>Hesap oluştur, arkadaşlarını uygulamadan davet et</button></div>`;
+  const fr=Object.entries(S.friends).sort((a,b)=>a[1].localeCompare(b[1],'tr'));
+  return `<span class="lbl">Arkadaşlarını davet et</span><div class="card">${fr.length?fr.map(([u,n])=>`<div class="frow"><span class="av2" style="background:${nickColor(n)}">${esc(initial(n))}</span><span class="n">@${esc(n)}</span>${h.members[u]?'<span class="wait">Grupta</span>':`<button class="cap sm tint" data-ginv="${esc(gid)}" data-to="${esc(u)}">Davet et</button>`}</div>`).join('')
+    :'<button class="act" data-atab="friends">Arkadaş ekle</button>'}</div>`;
+}
+async function groupInvite(b){
+  const gid=b.dataset.ginv,u=b.dataset.to,g=G[gid];if(!g||!g.doc)return;
+  b.disabled=true;b.textContent='Gönderiliyor…';
+  try{await send(u,'g_'+gid+'_'+me,{type:'group',gid,gname:g.doc.name,gemoji:g.doc.emoji,gcolor:g.doc.color});b.textContent='Gönderildi'}
+  catch(e){console.error(e);b.disabled=false;b.textContent='Davet et';toast('Davet gönderilemedi')}
 }
 
 async function leaveGroup(gid){
@@ -699,18 +791,21 @@ async function pushNow(){
   clearTimeout(pushT);
   if(!S.username||!acctReady||!fb)return;
   try{
-    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},gone:S.gone||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
+    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},gone:S.gone||{},friends:S.friends||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
   }catch(e){console.error('push',e)}
 }
 function mergeCloud(c){
   /* silinenler iki tarafta da silinmiş sayılır (30 günden eski işaretler atılır) */
-  const gone={...(c.gone||{}),...(S.gone||{})},old=Date.now()-30*864e5;
-  Object.keys(gone).forEach(k=>{if(gone[k]<old)delete gone[k]});
+  /* + silindi / ayrıldı, − geri eklendi; iki cihazdan hangisi daha yeniyse o geçerli */
+  const gone={...(c.gone||{})},old=Date.now()-30*864e5;
+  Object.entries(S.gone||{}).forEach(([k,v])=>{if(!(k in gone)||Math.abs(v)>=Math.abs(gone[k]))gone[k]=v});
+  Object.keys(gone).forEach(k=>{if(Math.abs(gone[k])<old)delete gone[k]});
   S.gone=gone;
   const byId=new Map(S.habits.map(h=>[h.id,h]));
   (c.habits||[]).forEach(h=>{const l=byId.get(h.id);if(!l||(h.total||0)>(l.total||0)||((h.total||0)===(l.total||0)&&(c.updated||0)>(S.updated||0)))byId.set(h.id,h)});
-  S.habits=[...byId.values()].filter(h=>!gone[h.id]);
-  S.groups=[...new Set([...(c.groups||[]),...S.groups])].filter(g=>!gone['g:'+g]);
+  S.habits=[...byId.values()].filter(h=>!(gone[h.id]>0));
+  S.groups=[...new Set([...(c.groups||[]),...S.groups])].filter(g=>!(gone['g:'+g]>0));
+  const fr={...(c.friends||{}),...(S.friends||{})};Object.keys(fr).forEach(u=>{if(gone['f:'+u]>0)delete fr[u]});S.friends=fr;
   S.gseen={...(c.gseen||{}),...(S.gseen||{})};
   S.nick=c.nick||S.nick;
   S.loginKey=c.loginKey||S.loginKey;
@@ -752,6 +847,7 @@ async function purgeAccount(expired){
   const name=S.username;
   await Promise.all(S.groups.map(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{})));
   await fb.deleteDoc(uRef()).catch(()=>{});
+  await fb.getDocs(inRef(me)).then(qs=>Promise.all(qs.docs.map(d=>fb.deleteDoc(d.ref)))).catch(()=>{});
   if(S.loginKey)await fb.deleteDoc(lRef(S.loginKey)).catch(()=>{});
   if(name)await fb.getDoc(nRef(name)).then(d=>{if(d.exists()&&d.data().uid===me)return fb.deleteDoc(nRef(name))}).catch(()=>{});
   try{await authM.deleteUser(auth.currentUser)}catch(e){}
@@ -814,7 +910,7 @@ async function register(name,pw){
   catch(e){await fb.deleteDoc(ref).catch(()=>{});throw e}
   S.username=name;S.nick=S.nick||name;S.updated=Date.now();acctReady=true;
   await writeLogin(pw);
-  save();await pushNow();
+  save();await pushNow();startInbox();
   freshPw=pw;setTimeout(()=>{freshPw=null},10*60e3);
 }
 async function login(id,pw){
@@ -845,7 +941,7 @@ async function login(id,pw){
   if(!isFake(cred.user.email))S.recoveryPending=null;
   await writeLogin(pw);
   save();await pushNow();touch();
-  S.groups.forEach(watch);render();
+  S.groups.forEach(watch);render();startInbox();
 }
 async function addRecovery(email,pw){
   const cu=auth.currentUser;
@@ -910,14 +1006,19 @@ function openAccount(tab){
         :S.recoveryPending?`<div class="irow" style="align-items:flex-start;padding-top:12px;padding-bottom:12px"><span style="flex:1">Doğrulama bekleniyor<small style="display:block;font-size:13px;color:var(--sec);margin-top:2px">${esc(S.recoveryPending)} adresine gelen bağlantıya dokun.</small></span></div>`:'';
       sh.innerHTML=shead('Hesap')+`
         <div class="prof"><span class="big0">${esc(initial(S.username))}</span><h2>@${esc(S.username)}</h2><p>Serilerin bu kullanıcı adıyla kayıtlı. Başka bir cihazda aynı adla giriş yapıp geri alabilirsin.</p></div>
-        <div class="card" style="margin-top:16px">${rec}<button class="act" data-atab="recovery" ${rec?'style="border-top:.5px solid var(--sep)"':''}>${verified||S.recoveryPending?'Kurtarma e-postasını değiştir':'Kurtarma e-postası ekle'}</button></div>
+        <span class="lbl" id="frLbl">Arkadaşlar</span><div class="card" id="frCard">${friendsHTML()}</div>
+        <div class="err" id="fErr" role="alert"></div>
+        <div class="card" style="margin-top:8px">${rec}<button class="act" data-atab="recovery" ${rec?'style="border-top:.5px solid var(--sep)"':''}>${verified||S.recoveryPending?'Kurtarma e-postasını değiştir':'Kurtarma e-postası ekle'}</button></div>
         <div class="card" style="margin-top:16px">
           <button class="act" data-logout>Çıkış yap</button>
           <button class="act red" data-delacct>Hesabı ve serileri sil</button>
         </div>
         <p class="foot">1 hafta boyunca uygulamayı açmazsan hesabın ve serilerin kendiliğinden silinir.</p>`;
+      setTimeout(bindFriends,0);
     }
-    openModal('acctModal');return;
+    openModal('acctModal');
+    if(tab==='friends')setTimeout(()=>{$('#frLbl').scrollIntoView({block:'start'});$('#fName').focus()},300);
+    return;
   }
   tab=tab||'reg';
   if(tab==='reset'){
@@ -1006,7 +1107,7 @@ function render(){
     b.setAttribute('aria-label',S.username?`Hesap: ${S.username}`:'Hesap: serilerini kaydet');
   });
   $('#dateTop').textContent=fmtToday();
-  const views=allViews(),has=views.length>0;
+  const views=allViews(),has=views.length>0||INBOX.length>0;
   $('#empty').hidden=has;$('#main').hidden=!has;document.querySelectorAll('[data-addbtn]').forEach(b=>b.hidden=!has);
   if(!has){$('#main').innerHTML='';return}
   /* aralıklı seriler son günleri gelene kadar kendi bölümünde bekler, bugünün sayacına girmez */
@@ -1021,6 +1122,7 @@ function render(){
       <div><b>Bugün ${n}/${N} tamam</b><span>${left?`${left} alışkanlık seni bekliyor`:'Bugünlük hepsi tamam'}</span></div></div>`;
   }
   const sec=(ti,n)=>`<div class="hdr"><h2>${ti}</h2><span>${n}</span></div>`;
+  if(INBOX.length)html=sec('İstekler',INBOX.length)+`<div class="list">${INBOX.map(inboxRow).join('')}</div>`+html;
   if(todo.length)html+=sec('Yapılacak',todo.length)+`<div class="list">${todo.map(h=>h.loading?loadingRow(h):rowHTML(h,t)).join('')}</div>`;
   if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>!h.group&&h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
   if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>ivLeft(a,t)-ivLeft(b,t)).map(h=>rowHTML(h,t)).join('')}</div>`;
@@ -1253,8 +1355,9 @@ function openGroupDetail(gid){
     <span class="lbl">Özet</span>${tiles(h,h.shared?'Grup serisi':'Mevcut seri',h.shared?'Grup serisi bozuldu':'Bozulan seri')}
     <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
     <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>
+    ${inviteHTML(gid,h)}
     <div class="card" style="margin-top:24px">
-      <button class="act" data-share="${gid}">Arkadaşını davet et</button>
+      <button class="act" data-share="${gid}">Davet linki paylaş</button>
       <button class="act red" data-leave="${gid}">Gruptan ayrıl</button>
     </div>
     <p class="foot">Davet linkini alan herkes, üye olmadan takma adıyla katılabilir.</p>`;
@@ -1305,6 +1408,10 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;return drawPickers()}
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
+  if(b=t.closest('[data-inyes]'))return inboxYes(b.dataset.inyes);
+  if(b=t.closest('[data-inno]')){INBOX=INBOX.filter(x=>x.id!==b.dataset.inno);fb.deleteDoc(itRef(me,b.dataset.inno)).catch(()=>{});render();return}
+  if(b=t.closest('[data-ginv]'))return groupInvite(b);
+  if(b=t.closest('[data-unfriend]')){const u=b.dataset.unfriend,n=S.friends[u];if(confirm(`@${n} arkadaşlarından çıkarılsın mı?`)){delete S.friends[u];markGone('f:'+u);save();drawFriends()}return}
   if(b=t.closest('[data-every]')){addSel.every=Math.min(7,Math.max(1,(addSel.every||1)+Number(b.dataset.every)));return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}

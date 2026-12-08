@@ -359,6 +359,9 @@ function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.habits))return d}catch(e){}
   return {habits:[],xp:0,level:1,sound:true,groups:[],gseen:{}};
 }
+/* silinen alışkanlıkları ve ayrılınan grupları hatırla: hesap eşitlenirken geri gelmesinler */
+function markGone(k){S.gone=S.gone||{};S.gone[k]=Date.now()}
+function unGone(k){if(S.gone)delete S.gone[k]}
 function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush()}
 const find=id=>S.habits.find(h=>h.id===id);
 
@@ -586,7 +589,7 @@ async function createGroup(){
   try{
     await fb.setDoc(gRef(gid),{name,emoji:addSel.emoji,color:addSel.color,mode:addSel.mode,createdBy:me,created:t,stageIdx:0,progress:0,lastDate:null,streak:0,best:0,breaks:0,mastered:false,seen:fb.serverTimestamp()});
     await fb.setDoc(mRef(gid),newMember(nick,t));
-    S.nick=nick;S.groups.push(gid);save();watch(gid);
+    S.nick=nick;unGone('g:'+gid);S.groups.push(gid);save();watch(gid);
     closeModal('addModal');
     showShare(gid,name,addSel.emoji);
   }catch(e){console.error(e);toast('Grup kurulamadı: '+(e.code||'bağlantı hatası'))}
@@ -624,7 +627,7 @@ async function handleHash(){
     if(!s.exists()){toast('Grup bulunamadı, link hatalı olabilir');return}
     const d=s.data();
     const ms=await fb.getDocs(fb.collection(db,'groups',gid,'members'));
-    if(ms.docs.some(x=>x.id===me)){S.groups.push(gid);save();watch(gid);toast('Gruba geri döndün 👋');return}
+    if(ms.docs.some(x=>x.id===me)){unGone('g:'+gid);S.groups.push(gid);save();watch(gid);toast('Gruba geri döndün 👋');return}
     showJoin(gid,d,ms.docs.map(x=>x.data().nick));
   }catch(e){console.error(e);toast('Grup açılamadı')}
 }
@@ -642,7 +645,7 @@ function showJoin(gid,d,nicks){
     $('#joinBtn').disabled=true;$('#joinBtn').textContent='Katılıyor…';
     try{
       await fb.setDoc(mRef(gid),newMember(nick,today()));
-      S.nick=nick;S.groups.push(gid);save();watch(gid);
+      S.nick=nick;unGone('g:'+gid);S.groups.push(gid);save();watch(gid);
       closeModal('joinModal');
       toast(`${d.emoji} ${d.name} grubuna katıldın!`);
     }catch(e){console.error(e);toast('Katılamadın: '+(e.code||'bağlantı hatası'));$('#joinBtn').disabled=false;$('#joinBtn').textContent='Gruba katıl'}
@@ -651,7 +654,7 @@ function showJoin(gid,d,nicks){
 
 async function leaveGroup(gid){
   try{await fb.deleteDoc(mRef(gid))}catch(e){console.error(e)}
-  unwatch(gid);S.groups=S.groups.filter(x=>x!==gid);delete S.gseen[gid];save();
+  unwatch(gid);markGone('g:'+gid);S.groups=S.groups.filter(x=>x!==gid);delete S.gseen[gid];save();pushNow();
   closeModal('detailModal');render();toast('Gruptan ayrıldın');
 }
 
@@ -675,14 +678,18 @@ async function pushNow(){
   clearTimeout(pushT);
   if(!S.username||!acctReady||!fb)return;
   try{
-    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
+    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},gone:S.gone||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
   }catch(e){console.error('push',e)}
 }
 function mergeCloud(c){
+  /* silinenler iki tarafta da silinmiş sayılır (30 günden eski işaretler atılır) */
+  const gone={...(c.gone||{}),...(S.gone||{})},old=Date.now()-30*864e5;
+  Object.keys(gone).forEach(k=>{if(gone[k]<old)delete gone[k]});
+  S.gone=gone;
   const byId=new Map(S.habits.map(h=>[h.id,h]));
   (c.habits||[]).forEach(h=>{const l=byId.get(h.id);if(!l||(h.total||0)>(l.total||0)||((h.total||0)===(l.total||0)&&(c.updated||0)>(S.updated||0)))byId.set(h.id,h)});
-  S.habits=[...byId.values()];
-  S.groups=[...new Set([...(c.groups||[]),...S.groups])];
+  S.habits=[...byId.values()].filter(h=>!gone[h.id]);
+  S.groups=[...new Set([...(c.groups||[]),...S.groups])].filter(g=>!gone['g:'+g]);
   S.gseen={...(c.gseen||{}),...(S.gseen||{})};
   S.nick=c.nick||S.nick;
   S.loginKey=c.loginKey||S.loginKey;
@@ -1255,10 +1262,10 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-logout]')){if(confirm('Çıkış yapılsın mı? Serilerin hesabında kalır, bu cihazdan kaldırılır.'))logout();return}
   if(t.closest('[data-delacct]')){if(confirm('Hesabın ve tüm serilerin kalıcı olarak silinsin mi?'))purgeAccount(false);return}
   if(b=t.closest('[data-rejoin]')){rejoin(b.dataset.rejoin);return}
-  if(b=t.closest('[data-forget]')){const id=b.dataset.forget;unwatch(id);S.groups=S.groups.filter(x=>x!==id);save();render();return}
+  if(b=t.closest('[data-forget]')){const id=b.dataset.forget;unwatch(id);markGone('g:'+id);S.groups=S.groups.filter(x=>x!==id);save();render();return}
   if(b=t.closest('[data-leave]')){if(confirm('Gruptan ayrılmak istiyor musun? Bu gruptaki ilerlemen silinir.'))leaveGroup(b.dataset.leave);return}
   if(b=t.closest('[data-del]')){
-    if(confirm('Bu alışkanlık ve tüm geçmişi silinsin mi?')){S.habits=S.habits.filter(h=>h.id!==b.dataset.del);save();closeModal('detailModal');render();toast('Silindi')}
+    if(confirm('Bu alışkanlık ve tüm geçmişi silinsin mi?')){markGone(b.dataset.del);S.habits=S.habits.filter(h=>h.id!==b.dataset.del);save();pushNow();closeModal('detailModal');render();toast('Silindi')}
     return;
   }
   if(b=t.closest('[data-again]')){
@@ -1291,7 +1298,8 @@ addEventListener('scroll',()=>{const on=scrollY>60,b=$('#bar');if(b.classList.co
 let lastDay=today();
 function dayTick(){if(today()!==lastDay){lastDay=today();audit();Object.keys(G).forEach(auditGroup);render()}}
 setInterval(dayTick,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();else dayTick()});
+addEventListener('pagehide',()=>pushNow());
 
 audit();save();render();initCloud();
 try{const m=sessionStorage.getItem('seri-msg');if(m){sessionStorage.removeItem('seri-msg');setTimeout(()=>toast(m),500)}}catch(e){}

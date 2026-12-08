@@ -1,6 +1,7 @@
-// Seri servis çalışanı: önce ağ, bağlantı yoksa önbellek.
-const CACHE = 'seri-v1';
+// Seri servis çalışanı: önce önbellek (anında açılış), yeni sürüm arka planda iner ve bir sonraki açılışta görünür.
+const CACHE = 'seri-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
+const FB = 'https://www.gstatic.com/firebasejs/';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -18,14 +19,30 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Firebase ve fontlar doğrudan ağdan
+
+  // Firebase SDK: sürüm numaralı, değişmez dosyalar -> önbellekte varsa ağa hiç gitme
+  if (url.href.startsWith(FB)) {
+    e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+
+  if (url.origin !== location.origin) return; // Firestore, giriş vb. doğrudan ağdan
+
+  // Kendi dosyalarımız: önbellekten hemen ver, arka planda tazele
+  const page = req.mode === 'navigate';
+  const key = page ? './index.html' : req;
+  const fresh = fetch(page ? new Request('./index.html', { cache: 'no-cache' }) : req, page ? undefined : { cache: 'no-cache' })
+    .then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+      return res;
+    });
+  e.waitUntil(fresh.catch(() => {}));
   e.respondWith(
-    fetch(req)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      })
-      .catch(() => caches.match(req).then(m => m || caches.match('./index.html')))
+    caches.match(key, { ignoreSearch: true })
+      .then(m => m || fresh)
+      .catch(() => caches.match('./index.html'))
   );
 });

@@ -16,6 +16,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>if(navigator.standalone)document.documentElement.classList.add('pwa')</script>
@@ -382,6 +389,12 @@ function audit(){
 /* ================= BULUT (Firebase) ================= */
 let fb=null,db=null,me=null,cloudState='loading',authM=null,auth=null;
 const G={};
+/* grupların son hâli bu cihazda saklanır: açılışta buluttan beklemeden hemen görünür, sonra canlı veriyle güncellenir */
+const GC_KEY='seri-gcache';
+let GC={};try{GC=JSON.parse(localStorage.getItem(GC_KEY))||{}}catch(e){}
+let gcT=null;
+function saveGC(){clearTimeout(gcT);gcT=setTimeout(()=>{try{localStorage.setItem(GC_KEY,JSON.stringify(GC))}catch(e){}},400)}
+S.groups.forEach(gid=>{const c=GC[gid];if(c&&c.doc)G[gid]={doc:c.doc,members:c.members||{},loaded:true,cached:true,unsub:[]}});
 
 async function initCloud(){
   setTimeout(()=>{if(cloudState==='loading'){cloudState='err';render()}},20000);
@@ -402,6 +415,7 @@ async function initCloud(){
     });
     cloudState='ok';
     if(S.uid!==me){S.prevUid=S.uid||S.prevUid;S.uid=me;save()}
+    S.groups.forEach(watch);render();
     await accountBoot();
     (S.leave||[]).forEach(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{}));delete S.leave;
     S.groups.forEach(watch);
@@ -418,12 +432,14 @@ const gRef=gid=>fb.doc(db,'groups',gid);
 const mRef=(gid,u)=>fb.doc(db,'groups',gid,'members',u||me);
 
 function watch(gid){
-  if(G[gid]||!fb)return;
-  const g=G[gid]={doc:null,members:{},loaded:false,unsub:[]};
+  if(!fb||(G[gid]&&!G[gid].cached))return;
+  const g=G[gid]||(G[gid]={doc:null,members:{},loaded:false,unsub:[]});
+  g.cached=false;g.unsub=[];
   setTimeout(()=>{if(G[gid]===g&&!(g.loaded&&g.doc)&&!g.missing){g.err=true;render()}},15000);
   g.unsub.push(fb.onSnapshot(gRef(gid),s=>{
     if(!s.exists()){g.missing=true;render();return}
-    g.doc=s.data();syncShared(gid);auditGroup(gid);render();
+    g.doc=s.data();g.live=true;GC[gid]={...(GC[gid]||{}),doc:g.doc};saveGC();
+    syncShared(gid);auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
   g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),qs=>{
     const m={};qs.forEach(d=>m[d.id]=d.data());
@@ -431,6 +447,7 @@ function watch(gid){
     Object.entries(m).forEach(([u,x])=>{if(u!==me&&isStale(x)){delete m[u];fb.deleteDoc(mRef(gid,u)).catch(()=>{})}});
     g.loaded=true;
     if(!m[me])reclaim(gid,m);
+    GC[gid]={...(GC[gid]||{}),members:m};saveGC();
     auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
 }
@@ -452,12 +469,12 @@ function rejoin(gid){
   unwatch(gid);S.groups=S.groups.filter(x=>x!==gid);save();render();
   location.hash='g='+gid;
 }
-function unwatch(gid){const g=G[gid];if(!g)return;g.unsub.forEach(f=>f());delete G[gid]}
+function unwatch(gid){const g=G[gid];if(!g)return;g.unsub.forEach(f=>f());delete G[gid];delete GC[gid];saveGC()}
 
 /* grup kartı için tek tip görünüm */
 function groupView(gid){
   const g=G[gid];if(!g||!g.doc||!g.loaded)return null;
-  const my=g.members[me]||{};
+  const uid=me||S.uid,my=g.members[uid]||{};
   const shared=g.doc.mode==='shared';
   const t=today(),y=addDays(t,-1);
   let streak;
@@ -469,7 +486,7 @@ function groupView(gid){
     stageIdx:src.stageIdx||0,progress:src.progress||0,mastered:!!src.mastered,
     streak,best:shared?(g.doc.best||0):(my.best||0),breaks:src.breaks||0,
     total:my.total||0,history:my.history||[],lastDate:my.lastDate||null,
-    members:g.members,joined:!!g.members[me]
+    members:g.members,joined:!!g.members[uid]
   };
 }
 
@@ -491,7 +508,7 @@ function syncShared(gid){
 
 /* günü kaçırınca kırma (günde bir kez) */
 async function auditGroup(gid){
-  const g=G[gid];if(!g||!g.doc||!g.loaded||g.audited===today())return;
+  const g=G[gid];if(!fb||!g||g.cached||!g.doc||!g.loaded||g.audited===today())return;
   g.audited=today();
   const y=addDays(today(),-1),my=g.members[me];
   try{
@@ -518,6 +535,7 @@ async function auditGroup(gid){
 async function checkGroup(gid,el){
   const g=G[gid];const t=today();
   if(!g||!g.doc)return;
+  if(!fb||g.cached){toast('Buluta bağlanıyor, bir saniye sonra tekrar dene');render();return}
   const my=g.members[me];if(!my||my.lastDate===t)return;
   const solo=g.doc.mode==='solo';
   if(solo&&my.mastered)return;
@@ -684,7 +702,10 @@ async function accountBoot(){
   const cu=auth.currentUser;
   if(!cu||cu.isAnonymous){S.username=null;save();acctReady=true;return}
   try{
-    try{await cu.reload()}catch(e){
+    const rl=cu.reload().then(()=>null,e=>e);
+    const u=await fb.getDoc(uRef()).catch(e=>e);
+    const e=await rl;
+    if(e){
       if(/token-expired|user-not-found|invalid-user-token|user-disabled/.test(e.code||'')){
         try{await authM.signOut(auth)}catch(_){}
         S.username=null;save();
@@ -692,10 +713,10 @@ async function accountBoot(){
         location.reload();return;
       }
     }
-    const u=await fb.getDoc(uRef());
+    if(u instanceof Error||!u.exists){throw u}
     if(!u.exists()||isStale(u.data())){await purgeAccount(true);return}
     mergeCloud(u.data());
-    acctReady=true;save();await syncRecovery();await pushNow();
+    acctReady=true;save();render();syncRecovery();pushNow();
   }catch(e){console.error('acct',e);acctReady=true}
 }
 /* hesabı ve serilerini buluttan sil */
@@ -712,7 +733,7 @@ async function purgeAccount(expired){
 function wipeLocal(msg){
   Object.keys(G).forEach(unwatch);
   S={habits:[],xp:0,level:1,groups:[],gseen:{},lastOpen:Date.now()};
-  try{localStorage.setItem(KEY,JSON.stringify(S));if(msg)sessionStorage.setItem('seri-msg',msg)}catch(e){}
+  try{localStorage.removeItem(GC_KEY);localStorage.setItem(KEY,JSON.stringify(S));if(msg)sessionStorage.setItem('seri-msg',msg)}catch(e){}
   location.reload();
 }
 /* her gün bir kez: etkinliği bildir */

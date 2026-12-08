@@ -1145,8 +1145,11 @@ const tiles=(h,a,b)=>`<div class="tiles">
   <div class="tile"><small>${b}</small><b>${h.breaks||0}</b></div></div>`;
 function heat(h,c){
   const set=new Set(h.history),t=today();
-  const dow=(new Date().getDay()+6)%7;
-  const start=addDays(t,-(7*11+dow));
+  /* serinin ilk günü sol üstte; her sütun serinin bir haftası. 12 haftayı geçince bugün son sütunda kalacak şekilde haftalık kayar */
+  const first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
+  const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+  const el=Math.max(0,dn(t)-dn(first));
+  const start=el<84?first:addDays(first,7*(Math.floor(el/7)-11));
   let s='';
   for(let i=0;i<84;i++){const k=addDays(start,i);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}"></i>`}
   return `<div class="heat" style="--c:${c}">${s}</div>`;

@@ -96,8 +96,9 @@ button.rmain:active{background:var(--fill2)}
 .bar{display:flex;gap:3px;margin-top:5px;max-width:200px}
 .bar i{flex:1;height:4px;border-radius:2px;background:var(--fill);overflow:hidden;display:block}
 .bar b{display:block;height:100%;border-radius:2px;transition:width .6s var(--ease)}
-.mem{display:flex;align-items:center;gap:8px;margin-top:5px;padding-left:6px;min-width:0}
-.mem>span:first-child{display:flex;flex:none}
+.mem{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0}
+.mem>span:first-child{display:flex;flex:none;padding-left:6px}
+.av.off{background:var(--fill)!important;color:var(--sec)}
 .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;border:2px solid var(--card);margin-left:-6px;box-sizing:content-box}
 .mem small{font-size:13px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chk{width:60px;flex:none;display:grid;place-items:center}
@@ -1120,26 +1121,23 @@ function loadingRow(h){
 
 function memberLine(h,t){
   const list=Object.entries(h.members).sort((a,b)=>(a[0]===me?-1:b[0]===me?1:0));
-  const avs=list.slice(0,5).map(([,m])=>`<span class="av" style="background:${nickColor(m.nick)}">${esc(initial(m.nick))}</span>`).join('');
+  const avs=list.slice(0,5).map(([,m])=>`<span class="av${m.lastDate===t?'':' off'}" style="background:${nickColor(m.nick)}">${esc(initial(m.nick))}</span>`).join('');
   const doneN=list.filter(([,m])=>m.lastDate===t).length;
-  let txt=`${doneN}/${list.length} bugün yaptı`;
-  if(h.shared&&h.lastDate===t){
-    const w=list.filter(([,m])=>m.lastDate!==t).map(([,m])=>m.nick);
-    txt=w.length?`Bekleniyor: ${w.slice(0,2).map(esc).join(', ')}${w.length>2?` +${w.length-2}`:''}`:'Herkes tamam, gün sayıldı';
-  }
-  return `<span class="mem"><span style="padding-left:6px">${avs}</span><small>${txt}</small></span>`;
+  const w=list.filter(([,m])=>m.lastDate!==t).map(([,m])=>m.nick);
+  let txt=!w.length?'Bugün herkes yaptı':h.shared&&h.lastDate===t?`Bekleniyor: ${w.slice(0,2).map(esc).join(', ')}${w.length>2?` +${w.length-2}`:''}`:`Bugün ${doneN}/${list.length} yaptı`;
+  if(h.shared)txt='Ortak · '+txt;
+  return `<span class="mem"><span>${avs}</span><small>${txt}</small></span>`;
 }
 
 function rowHTML(h,t){
   const c=col(h.color),idx=Math.min(h.stageIdx||0,3),st=STAGES[idx],doneToday=h.lastDate===t;
   const prog=h.mastered?st.days:(h.progress||0);
-  const kind=h.group?(h.shared?'Ortak · ':'Grup · '):'';
   const N=iv(h),left=N?ivLeft(h,t):0;
   const sub=N
     ?`${IC.rep(c)}<em>${everyTxt(N)}${h.streak?` · ${h.streak} seans`:''}</em>`
     :h.mastered
-    ?`${sym(3,'#FFD60A',14)}<em>${kind}Efsane · ${h.shared?'birlikte bitirdiniz':'40 günü bitirdin'}${h.rounds?` · ${h.rounds+1}. tur`:''}</em>`
-    :`${sym(idx,c)}<em>${kind}${st.name} ${prog}/${st.days}${h.streak?` · ${h.streak} gün seri`:''}</em>`;
+    ?`${sym(3,'#FFD60A',14)}<em>Efsane · ${h.shared?'birlikte bitirdiniz':'40 günü bitirdin'}${h.rounds?` · ${h.rounds+1}. tur`:''}</em>`
+    :`${sym(idx,c)}<em>${st.name} ${prog}/${st.days}${h.streak?` · ${h.streak} gün seri`:''}</em>`;
   const extra=h.group?memberLine(h,t):N?`<span class="nx ${!doneToday&&left===0?'due':''}">${doneToday?`Sonraki en geç ${nextTxt(h,t)}`:left===0?'Bugün son gün':left>0?`${left} gün kaldı`:h.total?'Seri sıfırlandı, yeniden başla':'İlk seansı yap'}</span>`:`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
   let chk;
   const cs=`style="--c:${c};--k:${ink(c)}"`;

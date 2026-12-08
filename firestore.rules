@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(gid) {
+      return exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid));
+    }
+
+    // Kayıtlı kullanıcının serileri: yalnızca sahibi okur/yazar/siler.
+    match /users/{uid} {
+      allow get, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Kullanıcı adı -> hesap eşlemesi
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn() && name.matches('^[a-z0-9_.]{3,20}$')
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Giriş eşlemesi: belge kimliği SHA-256(kullanıcı adı + şifre); listelenemez, yalnızca anahtarı bilen okur
+    match /logins/{key} {
+      allow get: if signedIn();
+      allow create: if signedIn() && key.size() == 64 && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Gelen kutusu: arkadaşlık isteği, kabul bildirimi, grup daveti.
+    // Yalnızca sahibi okur; gönderen kendi adına yazar; sahibi ya da gönderen siler.
+    match /inbox/{uid}/items/{id} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow delete: if signedIn() && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+      allow create, update: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && (resource == null || resource.data.from == request.auth.uid)
+        && request.resource.data.type in ['friend', 'accept', 'group']
+        && request.resource.data.keys().hasOnly(['type', 'from', 'fromName', 'gid', 'gname', 'gemoji', 'gcolor', 'at'])
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() <= 20;
+    }
+
+    match /groups/{gid} {
+      // Grup sadece linkini bilen tarafından okunabilir; listelenemez
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.mode in ['solo', 'shared'];
+      allow update: if signedIn() && isMember(gid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['stageIdx', 'progress', 'lastDate', 'streak', 'best', 'breaks', 'mastered', 'seen']);
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        // Herkes sadece kendi kaydını yazabilir
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.nick is string
+          && request.resource.data.nick.size() > 0
+          && request.resource.data.nick.size() <= 20
+          && request.resource.data.history.size() <= 400;
+        // Kendi kaydını silebilir; kimliği yenilenen kişi eski kaydını kaldırabilir
+        allow delete: if signedIn() && (request.auth.uid == uid
+          || (exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid))
+              && get(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid)).data.get('prev', '') == uid
+              && get(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid)).data.nick == resource.data.nick));
+      }
+    }
+  }
+}

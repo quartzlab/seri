@@ -1424,6 +1424,48 @@ emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hN
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))});
 
+/* alt pencereyi aşağı sürükleyerek kapat */
+(()=>{
+  let sh=null,m=null,y0=0,x0=0,t0=0,dy=0,on=false,dead=false,a=.4;
+  const reset=()=>{if(sh){sh.style.transition=sh.style.transform='';m.style.transition=m.style.background=''}sh=null;on=false;dead=false;dy=0};
+  document.addEventListener('touchstart',e=>{
+    const s=e.target.closest('.modal.open .sheet');
+    if(!s||e.touches.length>1||innerWidth>=640||e.target.closest('input,textarea,select'))return;
+    sh=s;m=s.closest('.modal');y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;on=false;dead=false;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!sh||dead)return;
+    const d=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
+    if(!on){
+      if(Math.abs(d)<6&&Math.abs(dx)<6)return;
+      if(d<=0||Math.abs(dx)>d||sh.scrollTop>0){dead=true;return}
+      on=true;y0=e.touches[0].clientY;t0=Date.now();sh.style.transition='none';a=+(getComputedStyle(m).backgroundColor.match(/[\d.]+(?=\))/)||[.4])[0];
+    }
+    e.preventDefault();
+    dy=Math.max(0,e.touches[0].clientY-y0);
+    sh.style.transform=`translateY(${dy}px)`;
+    m.style.transition='none';
+    m.style.background=`rgba(0,0,0,${Math.max(0,a*(1-dy/sh.offsetHeight))})`;
+  },{passive:false});
+  const end=()=>{
+    if(!sh)return;
+    if(!on){reset();return}
+    const s=sh,md=m,v=dy/Math.max(1,Date.now()-t0);
+    s.style.transition='transform .3s var(--ease)';md.style.transition='background .3s';
+    if(dy>Math.min(140,s.offsetHeight*.3)||(v>.5&&dy>30)){
+      s.style.transform='translateY(100%)';md.style.background='transparent';
+      setTimeout(()=>{md.classList.remove('open');sh=s;m=md;reset()},280);
+      sh=null;
+    }else{
+      s.style.transform='';md.style.background='';
+      setTimeout(()=>{s.style.transition='';md.style.transition=''},300);
+      sh=null;on=false;
+    }
+  };
+  document.addEventListener('touchend',end);
+  document.addEventListener('touchcancel',end);
+})();
+
 
 
 /* büyük başlık kayınca üst çubuk belirginleşsin */

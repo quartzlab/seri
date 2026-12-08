@@ -396,6 +396,7 @@ const nextTxt=(h,t)=>{const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)r
 /* ---------- yerel: gün atlandıysa seriyi kır ---------- */
 function audit(){
   const y=addDays(today(),-1);const broken=[];
+  if(S.gundo)Object.keys(S.gundo).forEach(k=>{if(S.gundo[k].date!==today())delete S.gundo[k]});
   S.habits.forEach(h=>{
     if(iv(h)){
       if(h.streak>0&&ivDue(h)<today()){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
@@ -576,6 +577,8 @@ async function checkGroup(gid,el){
     if(pr>=st.days){stageDone=true;gain+=st.bonus;if(si>=3){upd.mastered=true;pr=st.days}else{si++;pr=0}}
     upd.stageIdx=si;upd.progress=pr;
   }else gain=10+5*(g.doc.stageIdx||0);
+  /* geri alma için işaretlemeden önceki hal (yalnızca bu cihazda, bugün için) */
+  (S.gundo||(S.gundo={}))[gid]={date:t,xp:S.xp,level:S.level,snap:Object.fromEntries(GU_KEYS.map(k=>[k,my[k]===undefined?null:my[k]]))};
   Object.assign(my,upd);
   const up=addXP(gain);fresh=gid;save();
   render();
@@ -584,6 +587,21 @@ async function checkGroup(gid,el){
     await fb.updateDoc(mRef(gid),upd);
     if(!solo)await advanceShared(gid);
   }catch(e){console.error(e);toast('Buluta kaydedilemedi. Bağlantını kontrol edip sayfayı yenile.')}
+}
+
+const GU_KEYS=['lastDate','streak','best','total','history','stageIdx','progress','mastered'];
+/* ortak seride gün herkes için sayıldıysa geri alınamaz */
+function canGUndo(gid){
+  const u=S.gundo&&S.gundo[gid],g=G[gid],t=today();
+  return !!(u&&u.date===t&&g&&g.doc&&!g.cached&&g.members[me]&&g.members[me].lastDate===t&&!(g.doc.mode==='shared'&&g.doc.lastDate===t));
+}
+async function undoGroup(gid){
+  if(!canGUndo(gid)){const g=G[gid];if(g&&g.doc&&g.doc.mode==='shared'&&g.doc.lastDate===today())toast('Gün herkes için sayıldı, geri alınamaz');return}
+  const u=S.gundo[gid],my=G[gid].members[me],upd={};
+  Object.entries(u.snap).forEach(([k,v])=>{if(v===null){upd[k]=fb.deleteField();delete my[k]}else{upd[k]=v;my[k]=v}});
+  S.xp=u.xp;S.level=u.level;delete S.gundo[gid];
+  closeModal('detailModal');save();render();toast('Geri alındı');
+  try{await fb.updateDoc(mRef(gid),upd)}catch(e){console.error(e);toast('Buluta kaydedilemedi. Bağlantını kontrol edip sayfayı yenile.')}
 }
 
 async function advanceShared(gid){
@@ -1103,7 +1121,7 @@ function render(){
   const sec=(ti,n)=>`<div class="hdr"><h2>${ti}</h2><span>${n}</span></div>`;
   if(INBOX.length)html=sec('İstekler',INBOX.length)+`<div class="list">${INBOX.map(inboxRow).join('')}</div>`+html;
   if(todo.length)html+=sec('Yapılacak',todo.length)+`<div class="list">${todo.map(h=>h.loading?loadingRow(h):rowHTML(h,t)).join('')}</div>`;
-  if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>!h.group&&h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
+  if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>h.group?canGUndo(h.id):h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
   if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>ivLeft(a,t)-ivLeft(b,t)).map(h=>rowHTML(h,t)).join('')}</div>`;
   if(mast.length)html+=sec('Bitenler',mast.length)+`<div class="list">${mast.map(h=>rowHTML(h,t)).join('')}</div>`;
   $('#main').innerHTML=html;
@@ -1143,8 +1161,8 @@ function rowHTML(h,t){
   const cs=`style="--c:${c};--k:${ink(c)}"`;
   if(h.mastered)chk=`<span class="chk"></span>`;
   else if(doneToday){
-    const can=!h.group&&h.undo;
-    chk=`<button class="chk on" ${cs} ${can?`data-undo="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
+    const can=h.group?canGUndo(h.id):h.undo;
+    chk=`<button class="chk on" ${cs} ${can?`${h.group?'data-gundo':'data-undo'}="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
   }else chk=`<button class="chk" ${cs} ${h.group?'data-gcheck':'data-check'}="${h.id}" aria-label="${esc(h.name)}: bugünü tamamla"><span>${IC.ck}</span></button>`;
   return `<div class="row ${seen.has(h.id)?'':'rowin'}"><button class="rmain" ${h.group?'data-gdetail':'data-detail'}="${h.id}" aria-label="${esc(h.name)} ayrıntıları"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}${h.group?`<span class="badge">${IC.people(c)}</span>`:''}</span><span class="mid"><span class="ttl">${esc(h.name)}</span><span class="sub">${sub}</span>${extra}</span></button>${chk}</div>`;
 }
@@ -1333,6 +1351,7 @@ function openGroupDetail(gid){
     <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>
     ${inviteHTML(gid,h)}
     <div class="card" style="margin-top:24px">
+      ${canGUndo(gid)?`<button class="act" data-gundo="${gid}">Bugünü geri al</button>`:''}
       <button class="act" data-share="${gid}">Davet linki paylaş</button>
       <button class="act red" data-leave="${gid}">Gruptan ayrıl</button>
     </div>
@@ -1375,6 +1394,7 @@ document.addEventListener('click',e=>{
     if(b.closest('#detailModal')){checkGroup(id,b);setTimeout(()=>{if($('#detailModal').classList.contains('open'))openGroupDetail(id)},60);return}
     if(b.classList.contains('on'))return;b.classList.add('on');setTimeout(()=>checkGroup(id,b),280);return}
   if(b=t.closest('[data-undo]'))return undoCheck(b.dataset.undo);
+  if(b=t.closest('[data-gundo]'))return undoGroup(b.dataset.gundo);
   if(b=t.closest('[data-edit]'))return openEdit(b.dataset.edit);
   if(b=t.closest('[data-detail]'))return openDetail(b.dataset.detail);
   if(b=t.closest('[data-gdetail]'))return openGroupDetail(b.dataset.gdetail);

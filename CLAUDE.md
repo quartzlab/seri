@@ -1,0 +1,53 @@
+# Seri — proje notları
+
+Oyunlaştırılmış alışkanlık takip uygulaması. Canlı adres: https://quartzlab.github.io/seri/
+Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana eklenmiş web uygulaması (PWA) olarak kullanıyor.
+
+## Çalışma tercihleri
+- Yanıtlar Türkçe, kısa ve doğrudan. Gereksiz açıklama ve istenmemiş teklif yok.
+- Tasarım değişikliklerinde önce görsel/taslak göster, onay sonrası uygula. "İstişare edelim" derse kod yazma.
+- Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
+  `gh api repos/quartzlab/seri/actions/runs?per_page=1` ile kontrol et.
+- Göndermeden önce mümkünse Playwright ile yerel test yap (Firebase ağ istekleri engellenmiş halde sayfa açılır,
+  `S`, `render()`, `openAdd()` gibi global fonksiyonlarla durum kurulabilir).
+
+## Yapı
+- Tek dosya: `index.html` (HTML + CSS + JS, derleme adımı yok). Ana betik klasik `<script>`, fonksiyonlar global.
+- `sw.js`: servis çalışanı. Kendi dosyalarımız için **önce önbellek** (arka planda tazeler) → güncellemeler
+  kullanıcıya bir sonraki açılışta görünür. Firebase SDK (`gstatic.com/firebasejs/...`) önbellekte saklanır.
+  `CACHE` adını değiştirmek eski önbelleği siler.
+- `manifest.json`, ikonlar, `.nojekyll`.
+- `firestore.rules`: Firestore güvenlik kurallarının birebir kopyası. **Otomatik yüklenmez**; değişirse
+  metni Murat'a ver, Firebase konsolunda (Firestore → Rules) yapıştırıp Publish yapar.
+- Tasarım: iOS stili (açık/koyu tema CSS değişkenleriyle, `--acc` vurgu rengi, sistem renkleri `COLORS`).
+  Ses ve konfeti/patlama efekti yok (bilerek kaldırıldı). Emoji kullanıcının klavyesinden, 1–3 adet.
+
+## Oyun mantığı
+- Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün.
+  Bir gün atlanırsa bulunduğun bölüm baştan başlar (`audit()`).
+- **Aralıklı seri**: alışkanlıkta `every` (2–7). Kural: "en geç N günde bir"; erken yapmak sayılır ve süre
+  o günden başlar, süre dolarsa seri sıfırlanır. Bölüm yok, "seans" sayılır. Yalnızca kişisel (grup değil),
+  sıklık oluşturulurken seçilir, sonradan değişmez. Ana ekranda süresi dolmayanlar "Aralıklı" bölümünde,
+  son günü gelen "Yapılacak"ta. Yardımcılar: `iv`, `ivDue`, `ivLeft`, `everyTxt`, `nextTxt`.
+- Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
+- Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
+
+## Veri ve Firebase (proje: `seri-79cae`, ücretsiz Spark planı)
+- Yerel: `localStorage['seri-v1']` (durum `S`), grup önbelleği `seri-gcache`.
+- Kimlik: anonim oturum; kayıt olunca e-posta/şifre bağlanır (sahte e-posta `${uid}@users.seri.app`).
+  İsteğe bağlı kurtarma e-postası. Şifreler hiçbir yerde düz metin tutulmaz.
+- Koleksiyonlar:
+  - `users/{uid}`: kayıtlı kullanıcının alışkanlıkları, grupları, `friends`, `gone` (silinen/ayrılınan işaretleri:
+    pozitif zaman = silindi, negatif = geri eklendi; cihazlar arası en yenisi geçerli).
+  - `usernames/{ad}` → `{uid}`; `logins/{sha256('seri|ad|şifre')}` → giriş e-postası.
+  - `groups/{gid}` ve `groups/{gid}/members/{uid}`.
+  - `inbox/{uid}/items/{id}`: arkadaşlık isteği (`f_<gönderen>`), kabul (`a_<gönderen>`),
+    grup daveti (`g_<gid>_<gönderen>`). Yalnızca hesabı olanlar arkadaş ekleyebilir.
+- **Hareketsizlik nedeniyle silme yok** (bilerek kaldırıldı). Veriler yalnızca kullanıcı silerse gider.
+- iOS'ta Safari ile ana ekran uygulaması ayrı depolama kullanır; davet linkleri Safari'de açılır. Bu yüzden
+  uygulama içi arkadaş daveti eklendi.
+
+## Dikkat
+- Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı
+  ya da telefondan konsol gerekir.
+- Kimlik, doğrulama kodu, şifre gibi alanlara değer girme; bu adımları kullanıcıya bırak.

@@ -361,11 +361,6 @@ const emoHTML=e=>{const g=graphemes(e).filter(isEmoji).slice(0,3);if(!g.length)g
 
 let S=load();
 S.groups=S.groups||[];S.gseen=S.gseen||{};S.friends=S.friends||{};
-/* 1 hafta açılmadıysa (kayıtsız kullanıcı) seriler silinir; gruplardaki üyelik de bulut bağlanınca kaldırılır */
-if(!S.username&&S.lastOpen&&Date.now()-S.lastOpen>7*864e5&&(S.habits.length||S.groups.length)){
-  S={habits:[],xp:0,level:1,groups:[],gseen:{},leave:S.groups,uid:S.uid,prevUid:S.prevUid};
-  try{sessionStorage.setItem('seri-msg','1 haftadır uygulamayı açmadığın için serilerin silindi.')}catch(e){}
-}
 S.lastOpen=Date.now();
 S.habits.forEach(h=>{h.color=col(h.color)});
 let fresh=null;
@@ -452,7 +447,7 @@ async function initCloud(){
     await accountBoot();
     (S.leave||[]).forEach(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{}));delete S.leave;
     S.groups.forEach(watch);
-    touch();sweep();startInbox();
+    touch();startInbox();
     handleHash();
     addEventListener('hashchange',handleHash);
     render();
@@ -477,7 +472,6 @@ function watch(gid){
   g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),qs=>{
     const m={};qs.forEach(d=>m[d.id]=d.data());
     g.members=m;g.err=false;
-    Object.entries(m).forEach(([u,x])=>{if(u!==me&&isStale(x)){delete m[u];fb.deleteDoc(mRef(gid,u)).catch(()=>{})}});
     g.loaded=true;
     if(!m[me])reclaim(gid,m);
     GC[gid]={...(GC[gid]||{}),members:m};saveGC();
@@ -779,7 +773,8 @@ const uRef=()=>fb.doc(db,'users',me);
 const nRef=n=>fb.doc(db,'usernames',n);
 const lRef=k=>fb.doc(db,'logins',k);
 const ms=v=>v&&v.toMillis?v.toMillis():0;
-const isStale=d=>!!d&&ms(d.seen)>0&&Date.now()-ms(d.seen)>WEEK;
+/* hareketsizlik nedeniyle silme kaldırıldı: hiçbir kayıt eskimiş sayılmaz */
+const isStale=()=>false;
 const isFake=e=>!e||/@users\.seri\.app$/i.test(e);
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 /* giriş eşlemesi: e-posta, kullanıcı adı + şifreden üretilen anahtarın altında durur; adı bilen biri e-postayı göremez */
@@ -837,8 +832,8 @@ async function accountBoot(){
       }
     }
     if(u instanceof Error||!u.exists){throw u}
-    if(!u.exists()||isStale(u.data())){await purgeAccount(true);return}
-    mergeCloud(u.data());
+    /* bulut kaydı yoksa silme: bu cihazdaki verilerle yeniden oluşturulur */
+    if(u.exists())mergeCloud(u.data());
     acctReady=true;save();render();syncRecovery();pushNow();
   }catch(e){console.error('acct',e);acctReady=true}
 }
@@ -852,7 +847,7 @@ async function purgeAccount(expired){
   if(name)await fb.getDoc(nRef(name)).then(d=>{if(d.exists()&&d.data().uid===me)return fb.deleteDoc(nRef(name))}).catch(()=>{});
   try{await authM.deleteUser(auth.currentUser)}catch(e){}
   try{await authM.signOut(auth)}catch(e){}
-  wipeLocal(expired?'Hesabın 1 haftadır kullanılmadığı için serilerinle birlikte silindi.':'Hesabın ve serilerin silindi.');
+  wipeLocal('Hesabın ve serilerin silindi.');
 }
 function wipeLocal(msg){
   Object.keys(G).forEach(unwatch);
@@ -871,23 +866,6 @@ async function touch(){
     if(S.loginKey)fb.updateDoc(lRef(S.loginKey),{seen:ts}).catch(()=>{});
     pushNow();
   }
-}
-/* her gün bir kez: 1 haftadır etkin olmayan hesapları ve serileri temizle */
-async function sweep(){
-  if(S.swept===today())return;
-  S.swept=today();save();
-  const cut=fb.Timestamp.fromMillis(Date.now()-WEEK-2*36e5);
-  const stale=c=>fb.getDocs(fb.query(fb.collection(db,c),fb.where('seen','<',cut),fb.limit(20)));
-  for(const c of ['users','usernames','logins']){
-    try{(await stale(c)).forEach(d=>fb.deleteDoc(d.ref).catch(()=>{}))}catch(e){console.warn('sweep',c,e.code)}
-  }
-  try{
-    for(const g of (await stale('groups')).docs){
-      const mm=await fb.getDocs(fb.collection(db,'groups',g.id,'members'));
-      await Promise.all(mm.docs.map(m=>fb.deleteDoc(m.ref).catch(()=>{})));
-      await fb.deleteDoc(g.ref).catch(()=>{});
-    }
-  }catch(e){console.warn('sweep groups',e.code)}
 }
 /* bu kullanıcı adı + şifre için giriş eşlemesini yaz (eskisini kaldır) */
 async function writeLogin(pw){
@@ -935,9 +913,8 @@ async function login(id,pw){
   if(old&&old!==me)S.prevUid=old;
   S.uid=me;
   const u=await fb.getDoc(uRef());
-  if(!u.exists()||isStale(u.data())){S.username=name;await purgeAccount(true);return}
-  mergeCloud(u.data());
-  S.username=u.data().username||name;S.updated=Date.now();acctReady=true;S.touched=null;
+  if(u.exists())mergeCloud(u.data());
+  S.username=(u.exists()&&u.data().username)||name;S.updated=Date.now();acctReady=true;S.touched=null;
   if(!isFake(cred.user.email))S.recoveryPending=null;
   await writeLogin(pw);
   save();await pushNow();touch();
@@ -1013,7 +990,7 @@ function openAccount(tab){
           <button class="act" data-logout>Çıkış yap</button>
           <button class="act red" data-delacct>Hesabı ve serileri sil</button>
         </div>
-        <p class="foot">1 hafta boyunca uygulamayı açmazsan hesabın ve serilerin kendiliğinden silinir.</p>`;
+`;
       setTimeout(bindFriends,0);
     }
     openModal('acctModal');
@@ -1050,7 +1027,7 @@ function openAccount(tab){
     <div class="err" id="aErr" role="alert"></div>
     <div style="padding:8px 16px 0"><button class="pbtn full" id="aGo">${reg?'Kaydet':'Giriş yap'}</button></div>
     ${reg?'':'<div style="padding:6px 16px 0;text-align:center"><button class="act" data-atab="reset" style="text-align:center;font-size:15px">Şifremi unuttum</button></div>'}
-    <p class="foot">${reg?'Kullanıcı adı: küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter. ':''}1 hafta boyunca uygulamayı açmazsan hesabın ve serilerin kendiliğinden silinir.</p>`;
+    ${reg?'<p class="foot">Kullanıcı adı: küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter.</p>':''}`;
   const go=async()=>{
     let id=$('#aName').value.trim();const pw=$('#aPass').value,err=$('#aErr');
     err.textContent='';

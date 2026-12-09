@@ -4,6 +4,8 @@
 // açık anahtar meta/push (istemci okur) belgesinde durur.
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getSecurityRules } from 'firebase-admin/security-rules';
+import { readFile } from 'node:fs/promises';
 import * as webpush from 'web-push';
 
 let db;
@@ -99,9 +101,22 @@ export async function main(database, sender) {
   }
   console.log(`${qs.size} abone, ${n} bildirim gönderildi.`);
 }
+// Depodaki firestore.rules Firebase'dekinden farklıysa yayınla (konsola girmeye gerek kalmasın)
+async function syncRules() {
+  try {
+    const src = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+    const sr = getSecurityRules();
+    const cur = await sr.getFirestoreRuleset().catch(() => null);
+    const now = cur && cur.source && cur.source[0] ? cur.source[0].content : '';
+    if (now.trim() === src.trim()) return;
+    await sr.releaseFirestoreRulesetFromSource(src);
+    console.log('Firestore kuralları güncellendi.');
+  } catch (e) { console.error('Kurallar yayınlanamadı:', e.message); }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const sa = JSON.parse(process.env.FIREBASE_SA || 'null');
   if (!sa) { console.log('FIREBASE_SA tanımlı değil, çıkılıyor.'); process.exit(0); }
   initializeApp({ credential: cert(sa) });
-  main(getFirestore()).then(() => process.exit(0), e => { console.error(e); process.exit(1); });
+  syncRules().then(() => main(getFirestore())).then(() => process.exit(0), e => { console.error(e); process.exit(1); });
 }

@@ -159,7 +159,11 @@ button.chk:active span{transform:scale(.82)}
 /* aralıklı seri: sıklık seçici */
 .step{margin-left:auto;display:flex;align-items:center;gap:8px}
 .step button{width:32px;height:32px;border-radius:16px;background:var(--fill2);color:var(--acc);font-size:20px;line-height:1;display:grid;place-items:center}
-.step button:disabled{opacity:.35}
+.step button:disabled,.step button.dim{opacity:.35}
+.wlbl{display:block;padding:12px 16px 6px;border-top:.5px solid var(--sep)}
+.wdays{padding:4px 18px 14px;display:flex;justify-content:space-between}
+.wdays button{width:36px;height:36px;border-radius:18px;background:var(--fill2);color:var(--sec);font-size:14px;font-weight:600;text-align:center;transition:background .2s,color .2s,box-shadow .2s}
+.wdays button.sel{background:var(--c);color:var(--k);box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--c)}
 .step output{min-width:96px;text-align:center;font-size:17px}
 .nx{display:block;font-size:13px;color:var(--sec);margin-top:3px}
 .nx.due{color:#FF9F0A}
@@ -311,7 +315,8 @@ button.chk:active span{transform:scale(.82)}
     <span class="lbl">Renk</span>
     <div class="card cols" id="cGrid"></div>
     <div id="everyBox"><span class="lbl">Sıklık</span>
-      <div class="card"><div class="irow"><span>Ne sıklıkla?</span><span class="step"><button type="button" data-every="-1" aria-label="Daha sık">−</button><output id="everyOut">Her gün</output><button type="button" data-every="1" aria-label="Daha seyrek">+</button></span></div></div></div>
+      <div class="card"><div class="irow"><span>Ne sıklıkla?</span><span class="step"><button type="button" data-every="-1" aria-label="Daha sık">−</button><output id="everyOut">Her gün</output><button type="button" data-every="1" aria-label="Daha seyrek">+</button></span></div>
+      <span class="wlbl">Haftanın günleri</span><div class="wdays" id="wDays"></div></div></div>
     <p class="foot" id="stagesInfo">Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.</p>
   </div>
 </div>
@@ -387,18 +392,30 @@ function addXP(n){
 const iv=h=>h&&!h.group&&h.every>1?h.every:0;
 const dnum=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 /* son gün: son seanstan N gün sonra. seri yoksa (hiç yapılmamış ya da bozulmuş) null */
-const ivDue=h=>h.lastDate&&h.streak>0?addDays(h.lastDate,h.every):null;
+/* haftanın belirli günleri: days = getDay() değerleri (0 pazar). seçili bir gün yapılmadan geçerse seri bozulur */
+const sch=h=>h&&!h.group&&Array.isArray(h.days)&&h.days.length?h.days:null;
+const per=h=>!!(iv(h)||sch(h));
+const wday=k=>((dnum(k)+4)%7+7)%7;
+const isSch=(h,k)=>sch(h).includes(wday(k));
+/* k'dan sonraki (incl ise k dahil) ilk seçili gün */
+const schNext=(h,k,incl)=>{let d=incl?k:addDays(k,1);for(let i=0;i<7&&!isSch(h,d);i++)d=addDays(d,1);return d};
+const ivDue=h=>h.lastDate&&h.streak>0?(sch(h)?schNext(h,h.lastDate):addDays(h.lastDate,h.every)):null;
 const ivLeft=(h,t)=>{const d=ivDue(h);return d?dnum(d)-dnum(t):-1};
 const everyTxt=n=>n>1?`${n} günde bir`:'Her gün';
+const DORD=[1,2,3,4,5,6,0],GKISA=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'],GHARF=['P','P','S','Ç','P','C','C'];
+const daysTxt=ds=>DORD.filter(d=>ds.includes(d)).map(d=>GKISA[d]).join(', ');
+const daysLong=ds=>{const a=DORD.filter(d=>ds.includes(d)).map(d=>TR_GUN[d]);return a.length>1?a.slice(0,-1).join(', ')+' ve '+a.at(-1):a[0]||''};
+const freqTxt=h=>sch(h)?daysTxt(h.days):everyTxt(h.every);
+const dayLbl=(k,t)=>{const l=dnum(k)-dnum(t);return l===0?'bugün':l===1?'yarın':TR_GUN[wday(k)]};
 const capTR=s=>s?s[0].toLocaleUpperCase('tr')+s.slice(1):s;
-const nextTxt=(h,t)=>{const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
+const nextTxt=(h,t)=>{if(sch(h))return dayLbl(schNext(h,t,h.lastDate!==t),t);const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
 
 /* ---------- yerel: gün atlandıysa seriyi kır ---------- */
 function audit(){
   const y=addDays(today(),-1);const broken=[];
   if(S.gundo)Object.keys(S.gundo).forEach(k=>{if(S.gundo[k].date!==today())delete S.gundo[k]});
   S.habits.forEach(h=>{
-    if(iv(h)){
+    if(per(h)){
       if(h.streak>0&&ivDue(h)<today()){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
       if(h.undo&&h.undo.date!==today())delete h.undo;
       return;
@@ -413,7 +430,7 @@ function audit(){
   if(broken.length){
     save();
     const h=broken[0],st=STAGES[h.stageIdx];
-    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.icon} ${st.name} bölümü baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
+    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(sch(h)?`${daysTxt(h.days)} günlerinde yaparak yeniden başla.`:iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.icon} ${st.name} bölümü baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
   }
 }
 
@@ -1127,7 +1144,8 @@ function render(){
   $('#empty').hidden=has;$('#main').hidden=!has;document.querySelectorAll('[data-addbtn]').forEach(b=>b.hidden=!has);
   if(!has){$('#main').innerHTML='';return}
   /* aralıklı seriler son günleri gelene kadar kendi bölümünde bekler, bugünün sayacına girmez */
-  const wait=views.filter(h=>!h.loading&&iv(h)&&h.lastDate!==t&&ivLeft(h,t)>0);
+  const wait=views.filter(h=>!h.loading&&h.lastDate!==t&&(sch(h)?!isSch(h,t):iv(h)&&ivLeft(h,t)>0));
+  const wLeft=h=>sch(h)?dnum(schNext(h,t,true))-dnum(t):ivLeft(h,t);
   const live=views.filter(h=>!h.loading),act=live.filter(h=>!h.mastered&&!wait.includes(h));
   const todo=views.filter(h=>h.loading||(!h.mastered&&h.lastDate!==t&&!wait.includes(h)));
   const done=act.filter(h=>h.lastDate===t),mast=live.filter(h=>h.mastered);
@@ -1141,7 +1159,7 @@ function render(){
   if(INBOX.length)html=sec('İstekler',INBOX.length)+`<div class="list">${INBOX.map(inboxRow).join('')}</div>`+html;
   if(todo.length)html+=sec('Yapılacak',todo.length)+`<div class="list">${todo.map(h=>h.loading?loadingRow(h):rowHTML(h,t)).join('')}</div>`;
   if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>h.group?canGUndo(h.id):h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
-  if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>ivLeft(a,t)-ivLeft(b,t)).map(h=>rowHTML(h,t)).join('')}</div>`;
+  if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>wLeft(a)-wLeft(b)).map(h=>rowHTML(h,t)).join('')}</div>`;
   if(mast.length)html+=sec('Bitenler',mast.length)+`<div class="list">${mast.map(h=>rowHTML(h,t)).join('')}</div>`;
   $('#main').innerHTML=html;
   views.forEach(h=>{if(!h.loading)seen.add(h.id)});
@@ -1169,16 +1187,16 @@ function memberLine(h,t){
 function rowHTML(h,t){
   const c=col(h.color),idx=Math.min(h.stageIdx||0,3),st=STAGES[idx],doneToday=h.lastDate===t;
   const prog=h.mastered?st.days:(h.progress||0);
-  const N=iv(h),left=N?ivLeft(h,t):0;
-  const sub=N
-    ?`${IC.rep(c)}<em>${everyTxt(N)}${h.streak?` · ${h.streak} seans`:''}</em>`
+  const N=iv(h),D=sch(h),left=N?ivLeft(h,t):0,off=D&&!doneToday&&!isSch(h,t);
+  const sub=N||D
+    ?`${IC.rep(c)}<em>${freqTxt(h)}${h.streak?` · ${h.streak} seans`:''}</em>`
     :h.mastered
     ?`${sym(3,'#FFD60A',14)}<em>Efsane · ${h.shared?'birlikte bitirdiniz':'40 günü bitirdin'}${h.rounds?` · ${h.rounds+1}. tur`:''}</em>`
     :`${sym(idx,c)}<em>${st.name} ${prog}/${st.days}${h.streak?` · ${h.streak} gün seri`:''}</em>`;
-  const extra=h.group?memberLine(h,t):N?`<span class="nx ${!doneToday&&left===0?'due':''}">${doneToday?`Sonraki en geç ${nextTxt(h,t)}`:left===0?'Bugün son gün':left>0?`${left} gün kaldı`:h.total?'Seri sıfırlandı, yeniden başla':'İlk seansı yap'}</span>`:`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
+  const extra=h.group?memberLine(h,t):D?`<span class="nx ${!doneToday&&!off?'due':''}">${!doneToday&&!off?'Bugün yapılacak gün':`Sonraki ${nextTxt(h,t)}`}</span>`:N?`<span class="nx ${!doneToday&&left===0?'due':''}">${doneToday?`Sonraki en geç ${nextTxt(h,t)}`:left===0?'Bugün son gün':left>0?`${left} gün kaldı`:h.total?'Seri sıfırlandı, yeniden başla':'İlk seansı yap'}</span>`:`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
   let chk;
   const cs=`style="--c:${c};--k:${ink(c)}"`;
-  if(h.mastered)chk=`<span class="chk"></span>`;
+  if(h.mastered||off)chk=`<span class="chk"></span>`;
   else if(doneToday){
     const can=h.group?canGUndo(h.id):h.undo;
     chk=`<button class="chk on" ${cs} ${can?`${h.group?'data-gundo':'data-undo'}="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
@@ -1192,7 +1210,8 @@ function check(id,el){
   if(!h||h.mastered||h.lastDate===t)return;
   const {undo,...snap}=h;
   h.undo={snap:JSON.stringify(snap),xp:S.xp,level:S.level,date:t};
-  if(iv(h)){
+  if(sch(h)&&!isSch(h,t))return;
+  if(per(h)){
     const alive=h.streak>0&&ivDue(h)>=t;
     h.streak=alive?h.streak+1:1;h.best=Math.max(h.best||0,h.streak);
     h.total=(h.total||0)+1;h.history.push(t);h.lastDate=t;
@@ -1236,19 +1255,20 @@ function addHabit(){
   if(addSel.kind==='group')return createGroup();
   const name=$('#hName').value.trim();
   if(!name){shake('#hName');return}
-  const every=addSel.every>1?addSel.every:0;
-  S.habits.push({id:uid(),name,emoji:addSel.emoji,color:addSel.color,created:today(),stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,rounds:0,...(every?{every}:{})});
+  const days=addSel.days.length&&addSel.days.length<7?[...addSel.days].sort():null;
+  const every=!days&&addSel.every>1?addSel.every:0;
+  S.habits.push({id:uid(),name,emoji:addSel.emoji,color:addSel.color,created:today(),stageIdx:0,progress:0,streak:0,best:0,total:0,breaks:0,history:[],lastDate:null,mastered:false,rounds:0,...(every?{every}:{}),...(days?{days}:{})});
   save();closeModal('addModal');render();
-  toast(every?`${addSel.emoji} Seri başladı: ${everyTxt(every)}`:`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
+  toast(days?`${addSel.emoji} Seri başladı: ${daysTxt(days)}`:every?`${addSel.emoji} Seri başladı: ${everyTxt(every)}`:`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
 }
 function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250})}
 
 /* ---------- pencereler ---------- */
-const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo',every:1};
+const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo',every:1,days:[]};
 function openAdd(){
   addSel.editId=null;
   addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
-  addSel.kind='solo';addSel.mode='solo';addSel.every=1;
+  addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
   drawPickers();drawKind();
@@ -1279,9 +1299,15 @@ function drawKind(){
   /* sıklık yalnızca yeni kişisel alışkanlıkta seçilir; sonradan değişmez */
   const n=addSel.every||1;
   $('#everyBox').hidden=addSel.kind==='group'||!!addSel.editId;
-  $('#everyOut').textContent=everyTxt(n);
-  $('[data-every="-1"]').disabled=n<=1;$('[data-every="1"]').disabled=n>=7;
-  $('#stagesInfo').textContent=addSel.kind!=='group'&&n>1
+  const ds=addSel.days.length<7?addSel.days:[];
+  $('#everyOut').textContent=ds.length?'Belirli günler':everyTxt(n);
+  $('[data-every="-1"]').disabled=!ds.length&&n<=1;$('[data-every="1"]').disabled=!ds.length&&n>=7;
+  document.querySelectorAll('[data-every]').forEach(b=>b.classList.toggle('dim',!!ds.length));
+  const c=addSel.color;
+  $('#wDays').innerHTML=DORD.map(d=>{const on=addSel.days.includes(d);return `<button type="button" data-wd="${d}" class="${on?'sel':''}" style="--c:${c};--k:${ink(c)}" aria-label="${TR_GUN[d]}" aria-pressed="${on}">${GHARF[d]}</button>`}).join('');
+  $('#stagesInfo').textContent=addSel.kind!=='group'&&ds.length
+    ?`${daysLong(ds)} yap. Seçili bir günü kaçırırsan seri sıfırlanır; diğer günler seriyi etkilemez. Bölümler yok, seanslar sayılır.`
+    :addSel.kind!=='group'&&n>1
     ?`En geç ${n} günde bir yap; erken yapmak da sayılır. Süre dolarsa seri sıfırlanır. Bu seride bölümler yok, seanslar sayılır.`
     :'Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.';
   setAddBtn();
@@ -1323,8 +1349,8 @@ function openDetail(id){
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
-    ${iv(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
-    ${iv(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${everyTxt(h.every)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${ivLeft(h,t)===0&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
+    ${per(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
+    ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
     <div class="card" style="margin-top:24px">
@@ -1420,14 +1446,15 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-open-add]'))return openAdd();
   if(t.closest('[data-close]'))return t.closest('.modal').classList.remove('open');
   if(t.classList.contains('modal'))return t.classList.remove('open');
-  if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;return drawPickers()}
+  if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;drawKind();return drawPickers()}
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
   if(b=t.closest('[data-inyes]'))return inboxYes(b.dataset.inyes);
   if(b=t.closest('[data-inno]')){INBOX=INBOX.filter(x=>x.id!==b.dataset.inno);fb.deleteDoc(itRef(me,b.dataset.inno)).catch(()=>{});render();return}
   if(b=t.closest('[data-ginv]'))return groupInvite(b);
   if(b=t.closest('[data-unfriend]')){const u=b.dataset.unfriend,n=S.friends[u];if(confirm(`@${n} arkadaşlarından çıkarılsın mı?`)){delete S.friends[u];markGone('f:'+u);save();drawFriends()}return}
-  if(b=t.closest('[data-every]')){addSel.every=Math.min(7,Math.max(1,(addSel.every||1)+Number(b.dataset.every)));return drawKind()}
+  if(b=t.closest('[data-wd]')){const d=+b.dataset.wd;addSel.days=addSel.days.includes(d)?addSel.days.filter(x=>x!==d):[...addSel.days,d];if(addSel.days.length)addSel.every=1;return drawKind()}
+  if(b=t.closest('[data-every]')){if(addSel.days.length){addSel.days=[]}addSel.every=Math.min(7,Math.max(1,(addSel.every||1)+Number(b.dataset.every)));return drawKind()}
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}
   if(t.closest('[data-acct]'))return openAccount();

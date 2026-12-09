@@ -18,8 +18,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   kullanıcıya bir sonraki açılışta görünür. Firebase SDK (`gstatic.com/firebasejs/...`) önbellekte saklanır.
   `CACHE` adını değiştirmek eski önbelleği siler.
 - `manifest.json`, ikonlar, `.nojekyll`.
-- `firestore.rules`: Firestore güvenlik kurallarının birebir kopyası. **Otomatik yüklenmez**; değişirse
-  metni Murat'a ver, Firebase konsolunda (Firestore → Rules) yapıştırıp Publish yapar.
+- `firestore.rules`: Firestore güvenlik kuralları. Bildirim iş akışı (`push/send.mjs` → `syncRules`) her çalışmada
+  Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); `main`'e göndermek yeterli (~15–30 dk).
+  `FIREBASE_SA` tanımlı değilse yüklenmez; o zaman metni Murat'a ver (konsol mobilde rahat düzenlenmiyor).
 - Tasarım: iOS stili (açık/koyu tema CSS değişkenleriyle, `--acc` vurgu rengi, sistem renkleri `COLORS`).
   Ses ve konfeti/patlama efekti yok (bilerek kaldırıldı). Emoji kullanıcının klavyesinden, 1–3 adet.
 

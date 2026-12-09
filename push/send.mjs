@@ -66,6 +66,7 @@ export async function main(database, sender) {
     const items = (u.items || []).filter(i => !i.m);
     const pending = items.filter(i => i.l !== day && day >= (i.f || '0') && (i.k !== 's' || (i.d || []).includes(wday(day))));
     const out = [];
+    console.log(`abone ${uid.slice(0, 4)}…: saat ${hm} (${u.tz}), hatırlatma ${u.remind === false ? 'kapalı' : u.time}, bekleyen ${pending.length}/${items.length}, son gönderim ${sent.remind || '-'}`);
 
     if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== day && pending.length) {
       out.push({ title: pending.length === 1 ? `${pending[0].e || ''} ${pending[0].n} seni bekliyor`.trim() : `${pending.length} alışkanlık seni bekliyor`, body: pending.length === 1 ? 'Bugünü işaretlemeyi unutma.' : list(pending.map(i => i.n)), tag: 'remind' });

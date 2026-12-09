@@ -453,7 +453,7 @@ function queueNotif(){if(!nf().on||!fb||!me)return;clearTimeout(nfT);nfT=setTime
 /* sunucunun "bugün bekleyen var mı" diye bakabilmesi için alışkanlıkların özeti: f = bekleyenlere girdiği ilk gün */
 function notifItems(){
   return allViews().filter(h=>!h.loading&&!h.mastered).map(h=>{
-    const i={n:h.name,e:h.emoji||'',l:h.lastDate||null},nx=h.lastDate?addDays(h.lastDate,1):'0';
+    const i={n:h.name,e:h.emoji||'',l:h.lastDate||null,s:h.streak||0},nx=h.lastDate?addDays(h.lastDate,1):'0';
     if(h.group){i.k='d';i.g=h.id;if(h.shared)i.sh=true;i.f=nx}
     else if(sch(h)){i.k='s';i.d=h.days;i.f=nx}
     else if(iv(h)){i.k='i';i.f=h.streak>0?ivDue(h):nx}

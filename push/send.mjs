@@ -33,8 +33,19 @@ function local(tz) {
   } catch (e) { return local('Europe/Istanbul'); }
   return { day: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}` };
 }
-const list = a => a.length > 2 ? `${a.slice(0, 2).join(', ')} +${a.length - 2}` : a.join(', ');
-const names = ns => ns.length > 2 ? `${ns.slice(0, -1).join(', ')} ve ${ns.at(-1)}` : ns.join(' ve ');
+const names = ns => ns.length > 1 ? `${ns.slice(0, -1).join(', ')} ve ${ns.at(-1)}` : ns.join('');
+const addD = (k, n) => new Date((dnum(k) + n) * 864e5).toISOString().slice(0, 10);
+// uygulama açılmadıysa kayıttaki seri bayat olabilir: arada kaçırılan gün varsa 0 say
+function liveStreak(i, day) {
+  if (!(i.s > 0) || !i.l) return 0;
+  if (i.k === 'd') return i.l >= addD(day, -1) ? i.s : 0;
+  if (i.k === 'i') return day <= i.f ? i.s : 0;
+  for (let d = addD(i.l, 1); d < day; d = addD(d, 1)) if ((i.d || []).includes(wday(d))) return 0;
+  return i.s;
+}
+const unit = i => (i.k === 'i' || i.k === 's' ? 'seanslık' : 'günlük');
+// "a, b, c ve 2 tane daha" / "a, b ve c"
+const list = a => a.length > 3 ? `${a.slice(0, 3).join(', ')} ve ${a.length - 3} tane daha` : names(a);
 
 let send = async function (sub, msg) {
   try { await webpush.sendNotification(sub, JSON.stringify(msg), { TTL: 6 * 3600 }); return 'ok'; }
@@ -71,13 +82,18 @@ export async function main(database, sender) {
     // gün + saat birlikte tutulur: kullanıcı saati değiştirirse aynı gün yeni saatte yine gönderilir
     const rkey = `${day} ${u.time || '21:00'}`;
     if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== rkey && pending.length) {
-      out.push({ title: pending.length === 1 ? `${pending[0].e || ''} ${pending[0].n} seni bekliyor`.trim() : `${pending.length} alışkanlık seni bekliyor`, body: pending.length === 1 ? 'Bugünü işaretlemeyi unutma.' : list(pending.map(i => i.n)), tag: 'remind' });
+      const p0 = pending[0];
+      out.push(pending.length === 1
+        ? { title: p0.n, body: liveStreak(p0, day) > 0 ? `${liveStreak(p0, day)} ${unit(p0)} serin bugün işaretlenmeyi bekliyor.` : 'Bugün henüz işaretlemedin.', tag: 'remind' }
+        : { title: `Bugün ${pending.length} alışkanlık bekliyor`, body: list(pending.map(i => i.n)), tag: 'remind' });
       upd['sent.remind'] = rkey;
     }
     if (u.morning !== false && hm >= '09:00' && hm < '12:00' && sent.morning !== day) {
       const last = pending.filter(i => (i.k === 'i' && i.f === day) || i.k === 's');
       if (last.length) {
-        out.push({ title: last.length === 1 ? `Bugün ${last[0].k === 's' ? 'yapılacak gün' : 'son gün'}: ${last[0].n}` : `Bugün ${last.length} seansın var`, body: last.length === 1 ? 'Seriyi bozmamak için bugün yap.' : list(last.map(i => i.n)), tag: 'morning' });
+        out.push(last.length === 1
+          ? { title: `${last[0].n} · ${last[0].k === 's' ? 'bugün' : 'son gün'}`, body: 'Seriyi sürdürmek için bugün yap.', tag: 'morning' }
+          : { title: `Bugün ${last.length} seans var`, body: list(last.map(i => i.n)), tag: 'morning' });
         upd['sent.morning'] = day;
       }
     }
@@ -89,10 +105,10 @@ export async function main(database, sender) {
         const qs = await db.collection(`inbox/${uid}/items`).where('at', '>', new Date(base)).get();
         let max = base;
         for (const it of qs.docs.map(x => x.data()).sort((a, b) => a.at.toMillis() - b.at.toMillis())) {
-          const who = it.fromName ? '@' + it.fromName : 'Biri';
+          const who = it.fromName || 'Biri';
           if (it.type === 'friend') out.push({ title: 'Arkadaşlık isteği', body: `${who} seni arkadaş olarak eklemek istiyor.`, tag: 'f_' + it.from });
           else if (it.type === 'accept') out.push({ title: 'Yeni arkadaş', body: `${who} arkadaşlık isteğini kabul etti.`, tag: 'a_' + it.from });
-          else if (it.type === 'group') out.push({ title: 'Seri daveti', body: `${who} seni ${it.gemoji ? it.gemoji + ' ' : ''}${it.gname || 'bir'} serisine davet etti.`, tag: 'g_' + it.gid });
+          else if (it.type === 'group') out.push({ title: 'Seri daveti', body: it.gname ? `${who} seni “${it.gemoji ? it.gemoji + ' ' : ''}${it.gname}” serisine davet etti.` : `${who} seni bir seriye davet etti.`, tag: 'g_' + it.gid });
           max = Math.max(max, it.at.toMillis());
         }
         if (max > base) upd['sent.ib'] = max;
@@ -104,11 +120,11 @@ export async function main(database, sender) {
       const my = g.members[uid], others = Object.entries(g.members).filter(([k]) => k !== uid).map(([, m]) => m);
       if (!others.length) continue;
       if (u.wait !== false && my.lastDate !== day && others.every(m => m.lastDate === day) && sent['w_' + i.g] !== day) {
-        out.push({ title: `${i.e || ''} ${i.n}`.trim(), body: `${names(others.map(m => m.nick))} bugün yaptı, gün seni bekliyor.`, tag: 'w_' + i.g });
+        out.push({ title: i.n, body: `${names(others.map(m => m.nick))} yaptı. Gün yalnızca seni bekliyor.`, tag: 'w_' + i.g });
         upd['sent.w_' + i.g] = day;
       }
       if (u.all !== false && g.doc.lastDate === day && sent['a_' + i.g] !== day) {
-        out.push({ title: `${i.e || ''} ${i.n}`.trim(), body: `Herkes tamamladı, ortak seride gün sayıldı${g.doc.streak ? ` · ${g.doc.streak} gün` : ''}.`, tag: 'a_' + i.g });
+        out.push({ title: g.doc.streak ? `${i.n} · ${g.doc.streak}. gün` : i.n, body: 'Herkes tamamladı, ortak seri sürüyor.', tag: 'a_' + i.g });
         upd['sent.a_' + i.g] = day;
       }
     }

@@ -82,7 +82,7 @@ html.pwa .topbar>div{padding-top:calc(env(safe-area-inset-top) + 10px)}
 .hdr span{font-size:15px;color:var(--sec)}
 .list{margin:0 16px;background:var(--card);border-radius:26px;overflow:hidden}
 .foot{font-size:13px;color:var(--sec);padding:8px 32px 0;letter-spacing:-.08px;line-height:18px}
-.row{display:flex;align-items:stretch;position:relative;min-height:72px}
+.row{display:flex;align-items:stretch;position:relative;min-height:60px}
 .row+.row::before{content:"";position:absolute;top:0;left:72px;right:0;height:.5px;background:var(--sep);z-index:1}
 .rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0 12px 16px;transition:background .15s}
 button.rmain:active{background:var(--fill2)}
@@ -101,7 +101,11 @@ button.rmain:active{background:var(--fill2)}
 .av.off{background:var(--fill)!important;color:var(--sec)}
 .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;border:2px solid var(--card);margin-left:-6px;box-sizing:content-box}
 .mem small{font-size:13px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chk{width:60px;flex:none;display:grid;place-items:center}
+.chk{width:60px;flex:none;display:grid;place-items:center;position:relative}
+.chk svg.pr{position:absolute;width:40px;height:40px;pointer-events:none;opacity:1;transform:none;transition:none}
+.chk.on svg.pr{display:none}
+.stk{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:15px;font-weight:600;color:var(--sec);flex:none;font-variant-numeric:tabular-nums}
+.stk svg{width:13px;height:13px}
 .chk span{width:28px;height:28px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;color:var(--k);transition:background .2s,transform .35s var(--spring)}
 .chk svg{opacity:0;transform:scale(.3);transition:.35s var(--spring)}
 .chk.on span{background:var(--c)}
@@ -1337,20 +1341,17 @@ function rowHTML(h,t){
   const c=col(h.color),idx=Math.min(h.stageIdx||0,3),st=STAGES[idx],doneToday=h.lastDate===t;
   const prog=h.mastered?st.days:(h.progress||0);
   const N=iv(h),D=sch(h),left=N?ivLeft(h,t):0,off=D&&!doneToday&&!isSch(h,t);
-  const sub=N||D
-    ?`${IC.rep(c)}<em>${freqTxt(h)}${h.streak?` · ${h.streak} seans`:''}</em>`
-    :h.mastered
-    ?`${sym(3,'#FFD60A',14)}<em>Efsane · ${h.shared?'birlikte bitirdiniz':'40 günü bitirdin'}${h.rounds?` · ${h.rounds+1}. tur`:''}</em>`
-    :`${sym(idx,c)}<em>${st.name} ${prog}/${st.days}${h.streak?` · ${h.streak} gün seri`:''}</em>`;
-  const extra=h.group?memberLine(h,t):D?`<span class="nx ${!doneToday&&!off?'due':''}">${!doneToday&&!off?'Bugün yapılacak gün':`Sonraki ${nextTxt(h,t)}`}</span>`:N?`<span class="nx ${!doneToday&&left===0?'due':''}">${doneToday?`Sonraki en geç ${nextTxt(h,t)}`:left===0?'Bugün son gün':left>0?`${left} gün kaldı`:h.total?'Seri sıfırlandı, yeniden başla':'İlk seansı yap'}</span>`:`<span class="bar">${STAGES.map((s,i)=>`<i><b style="width:${h.mastered||i<idx?100:i===idx?Math.round(prog/s.days*100):0}%;background:${c}"></b></i>`).join('')}</span>`;
+  const ico=N||D?IC.rep(c):h.mastered?sym(3,'#FFD60A',14):sym(idx,c);
+  const stk=h.streak?`<span class="stk">${ico}${h.streak}</span>`:'';
+  const ring=!N&&!D&&!h.mastered&&prog?(()=>{const C=2*Math.PI*17.5;return `<svg class="pr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="2.5"/><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 19 19)"/></svg>`})():'';
   let chk;
   const cs=`style="--c:${c};--k:${ink(c)}"`;
   if(h.mastered||off)chk=`<span class="chk"></span>`;
   else if(doneToday){
     const can=h.group?canGUndo(h.id):h.undo;
     chk=`<button class="chk on" ${cs} ${can?`${h.group?'data-gundo':'data-undo'}="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
-  }else chk=`<button class="chk" ${cs} ${h.group?'data-gcheck':'data-check'}="${h.id}" aria-label="${esc(h.name)}: bugünü tamamla"><span>${IC.ck}</span></button>`;
-  return `<div class="row ${seen.has(h.id)?'':'rowin'}"><button class="rmain" ${h.group?'data-gdetail':'data-detail'}="${h.id}" aria-label="${esc(h.name)} ayrıntıları"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}${h.group?`<span class="badge">${IC.people(c)}</span>`:''}</span><span class="mid"><span class="ttl">${esc(h.name)}</span><span class="sub">${sub}</span>${extra}</span></button>${chk}</div>`;
+  }else chk=`<button class="chk" ${cs} ${h.group?'data-gcheck':'data-check'}="${h.id}" aria-label="${esc(h.name)}: bugünü tamamla">${ring}<span>${IC.ck}</span></button>`;
+  return `<div class="row ${seen.has(h.id)?'':'rowin'}"><button class="rmain" ${h.group?'data-gdetail':'data-detail'}="${h.id}" aria-label="${esc(h.name)} ayrıntıları"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}${h.group?`<span class="badge">${IC.people(c)}</span>`:''}</span><span class="mid"><span class="ttl">${esc(h.name)}</span></span>${stk}</button>${chk}</div>`;
 }
 
 /* ---------- yerel eylemler ---------- */

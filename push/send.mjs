@@ -77,19 +77,29 @@ export async function main(database, sender) {
     const items = (u.items || []).filter(i => !i.m);
     const pending = items.filter(i => i.l !== day && day >= (i.f || '0') && (i.k !== 's' || (i.d || []).includes(wday(day))));
     const out = [];
+    // kendi hatırlatma saati olanlar (rt) toplu hatırlatmaya ve sabah hatırlatmasına girmez
+    const general = pending.filter(i => !i.rt);
+    for (const i of pending.filter(i => i.rt && i.id)) {
+      const key = `${day} ${i.rt}`;
+      if (hm >= i.rt && sent['r_' + i.id] !== key) {
+        const st = liveStreak(i, day);
+        out.push({ title: i.n, body: st > 0 ? `${st} ${unit(i)} serin bugün işaretlenmeyi bekliyor.` : 'Bugün henüz işaretlemedin.', tag: 'r_' + i.id });
+        upd['sent.r_' + i.id] = key;
+      }
+    }
     console.log(`abone ${uid.slice(0, 4)}…: saat ${hm} (${u.tz}), hatırlatma ${u.remind === false ? 'kapalı' : u.time}, bekleyen ${pending.length}/${items.length}, son gönderim ${sent.remind || '-'}`);
 
     // gün + saat birlikte tutulur: kullanıcı saati değiştirirse aynı gün yeni saatte yine gönderilir
     const rkey = `${day} ${u.time || '21:00'}`;
-    if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== rkey && pending.length) {
-      const p0 = pending[0];
-      out.push(pending.length === 1
+    if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== rkey && general.length) {
+      const p0 = general[0];
+      out.push(general.length === 1
         ? { title: p0.n, body: liveStreak(p0, day) > 0 ? `${liveStreak(p0, day)} ${unit(p0)} serin bugün işaretlenmeyi bekliyor.` : 'Bugün henüz işaretlemedin.', tag: 'remind' }
-        : { title: `Bugün ${pending.length} alışkanlık bekliyor`, body: list(pending.map(i => i.n)), tag: 'remind' });
+        : { title: `Bugün ${general.length} alışkanlık bekliyor`, body: list(general.map(i => i.n)), tag: 'remind' });
       upd['sent.remind'] = rkey;
     }
     if (u.morning !== false && hm >= '09:00' && hm < '12:00' && sent.morning !== day) {
-      const last = pending.filter(i => (i.k === 'i' && i.f === day) || i.k === 's');
+      const last = general.filter(i => (i.k === 'i' && i.f === day) || i.k === 's');
       if (last.length) {
         out.push(last.length === 1
           ? { title: `${last[0].n} · ${last[0].k === 's' ? 'bugün' : 'son gün'}`, body: 'Seriyi sürdürmek için bugün yap.', tag: 'morning' }

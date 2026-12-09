@@ -594,16 +594,20 @@ function watch(gid){
   const g=G[gid]||(G[gid]={doc:null,members:{},loaded:false,unsub:[]});
   g.cached=false;g.unsub=[];
   setTimeout(()=>{if(G[gid]===g&&!(g.loaded&&g.doc)&&!g.missing){g.err=true;render()}},15000);
-  g.unsub.push(fb.onSnapshot(gRef(gid),s=>{
-    if(!s.exists()){g.missing=true;render();return}
-    g.doc=s.data();g.live=true;GC[gid]={...(GC[gid]||{}),doc:g.doc};saveGC();
+  g.unsub.push(fb.onSnapshot(gRef(gid),{includeMetadataChanges:true},s=>{
+    /* bağlantı zayıfken önbellekten gelen "yok" cevabı silinmiş demek değil: sunucu söyleyene kadar bekle */
+    if(!s.exists()){if(s.metadata.fromCache)return;g.missing=true;render();return}
+    g.missing=false;g.doc=s.data();if(!s.metadata.fromCache)g.live=true;GC[gid]={...(GC[gid]||{}),doc:g.doc};saveGC();
     syncShared(gid);auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
-  g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),qs=>{
+  g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),{includeMetadataChanges:true},qs=>{
+    const srv=!qs.metadata.fromCache;
+    if(!srv&&(qs.empty||!qs.docs.some(d=>d.id===me))&&Object.keys(g.members).length)return;
+    if(srv)g.srvM=true;
     const m={};qs.forEach(d=>m[d.id]=d.data());
     g.members=m;g.err=false;
     g.loaded=true;
-    if(!m[me])reclaim(gid,m);
+    if(!m[me]&&srv)reclaim(gid,m);
     GC[gid]={...(GC[gid]||{}),members:m};saveGC();
     auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
@@ -665,7 +669,7 @@ function syncShared(gid){
 
 /* günü kaçırınca kırma (günde bir kez) */
 async function auditGroup(gid){
-  const g=G[gid];if(!fb||!g||g.cached||!g.doc||!g.loaded||g.audited===today())return;
+  const g=G[gid];if(!fb||!g||g.cached||!g.doc||!g.loaded||!g.live||!g.srvM||g.audited===today())return;
   g.audited=today();
   const y=addDays(today(),-1),my=g.members[me];
   try{

@@ -7,7 +7,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Yanıtlar Türkçe, kısa ve doğrudan. Gereksiz açıklama ve istenmemiş teklif yok.
 - Tasarım değişikliklerinde önce görsel/taslak göster, onay sonrası uygula. "İstişare edelim" derse kod yazma.
 - Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
-  `gh api repos/quartzlab/seri/actions/runs?per_page=1` ile kontrol et.
+  `gh api 'repos/quartzlab/seri/actions/runs?per_page=1&event=dynamic'` ile kontrol et
+  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı 15 dakikada bir ayrıca çalışır).
 - Göndermeden önce mümkünse Playwright ile yerel test yap (Firebase ağ istekleri engellenmiş halde sayfa açılır,
   `S`, `render()`, `openAdd()` gibi global fonksiyonlarla durum kurulabilir).
 
@@ -50,6 +51,16 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - **Hareketsizlik nedeniyle silme yok** (bilerek kaldırıldı). Veriler yalnızca kullanıcı silerse gider.
 - iOS'ta Safari ile ana ekran uygulaması ayrı depolama kullanır; davet linkleri Safari'de açılır. Bu yüzden
   uygulama içi arkadaş daveti eklendi.
+
+## Bildirimler
+- Gönderici: `.github/workflows/push.yml` her 15 dakikada `push/send.mjs` çalıştırır (GitHub cron 10–30 dk gecikebilir).
+  Tek gizli değer: `FIREBASE_SA` (Firebase servis hesabı JSON'u). GitHub gizli değer API'si bulut oturumundan kapalı.
+- VAPID anahtarlarını gönderici ilk çalışmada üretir: özel `secret/vapid` (istemciye kapalı), açık `meta/push.vapidPublic`.
+- İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
+  gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
+- Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
+  ortak seride "gün seni bekliyor" ve "gün sayıldı". iOS'ta yalnızca ana ekran uygulamasında çalışır.
+- Herkese açık depoda zamanlanmış iş akışları 60 gün depo hareketsiz kalırsa GitHub tarafından durdurulur.
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

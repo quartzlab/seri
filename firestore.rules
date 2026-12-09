@@ -45,6 +45,16 @@ service cloud.firestore {
         && request.resource.data.fromName.size() <= 20;
     }
 
+    // Bildirim aboneliği ve ayarları: yalnızca sahibi. Gönderici (GitHub Actions) yönetici hesabıyla okur.
+    match /push/{uid} {
+      allow get, create, update, delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Bildirim açık anahtarı herkese açık; özel anahtar (secret/vapid) istemcilere kapalı.
+    match /meta/{id} {
+      allow get: if signedIn();
+    }
+
     match /groups/{gid} {
       // Grup sadece linkini bilen tarafından okunabilir; listelenemez
       allow get: if signedIn();

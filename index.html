@@ -160,6 +160,14 @@ button.chk:active span{transform:scale(.82)}
 .step{margin-left:auto;display:flex;align-items:center;gap:8px}
 .step button{width:32px;height:32px;border-radius:16px;background:var(--fill2);color:var(--acc);font-size:20px;line-height:1;display:grid;place-items:center}
 .step button:disabled,.step button.dim{opacity:.35}
+.sw{-webkit-appearance:none;appearance:none;flex:none!important;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;margin-left:auto;transition:background .25s;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s var(--ease)}
+.sw:checked{background:var(--acc)}
+.sw:checked::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5}
+.irow .t{flex:1;min-width:0;padding:10px 0}
+.irow .t small{display:block;font-size:13px;color:var(--sec);margin-top:2px}
+.irow input[type=time]{flex:none;margin-left:auto;color:var(--acc);text-align:right;min-width:90px}
 .wlbl{display:block;padding:12px 16px 6px;border-top:.5px solid var(--sep)}
 .wdays{padding:4px 18px 14px;display:flex;justify-content:space-between}
 .wdays button{width:36px;height:36px;border-radius:18px;background:var(--fill2);color:var(--sec);font-size:14px;font-weight:600;text-align:center;transition:background .2s,color .2s,box-shadow .2s}
@@ -379,7 +387,7 @@ function load(){
 /* silinen alışkanlıkları ve ayrılınan grupları hatırla: hesap eşitlenirken geri gelmesinler */
 function markGone(k){S.gone=S.gone||{};S.gone[k]=Date.now()}
 function unGone(k){S.gone=S.gone||{};S.gone[k]=-Date.now()}
-function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush()}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush();queueNotif()}
 const find=id=>S.habits.find(h=>h.id===id);
 
 function addXP(n){
@@ -434,6 +442,108 @@ function audit(){
   }
 }
 
+/* ================= BİLDİRİMLER ================= */
+/* hatırlatmaları GitHub Actions'taki gönderici yollar (push/send.mjs); burada abonelik ve ayarlar push/{uid} belgesine yazılır */
+const NF_DEF={on:false,remind:true,time:'21:00',morning:true,wait:true,all:true};
+const nf=()=>({...NF_DEF,...(S.notif||{})});
+const nfSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const nfStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let nfT=null,VAPID=null;
+function queueNotif(){if(!nf().on||!fb||!me)return;clearTimeout(nfT);nfT=setTimeout(notifSync,2500)}
+/* sunucunun "bugün bekleyen var mı" diye bakabilmesi için alışkanlıkların özeti: f = bekleyenlere girdiği ilk gün */
+function notifItems(){
+  return allViews().filter(h=>!h.loading&&!h.mastered).map(h=>{
+    const i={n:h.name,e:h.emoji||'',l:h.lastDate||null},nx=h.lastDate?addDays(h.lastDate,1):'0';
+    if(h.group){i.k='d';i.g=h.id;if(h.shared)i.sh=true;i.f=nx}
+    else if(sch(h)){i.k='s';i.d=h.days;i.f=nx}
+    else if(iv(h)){i.k='i';i.f=h.streak>0?ivDue(h):nx}
+    else{i.k='d';i.f=nx}
+    return i;
+  });
+}
+async function notifSync(extra){
+  clearTimeout(nfT);
+  const n=nf();if(!n.on||!fb||!me)return;
+  let tz='Europe/Istanbul';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
+  const {on,remind,time,morning,wait,all}=n;
+  try{await fb.setDoc(fb.doc(db,'push',me),{on,remind,time,morning,wait,all,tz,items:notifItems(),upd:fb.serverTimestamp(),...(extra||{})},{merge:true})}
+  catch(e){console.error('bildirim',e)}
+}
+async function vapidKey(){
+  if(VAPID)return VAPID;
+  const d=await fb.getDoc(fb.doc(db,'meta','push'));
+  VAPID=d.exists()?d.data().vapidPublic:null;return VAPID;
+}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function notifSubscribe(){
+  const key=VAPID||await vapidKey();if(!key)throw new Error('novapid');
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+  return JSON.parse(JSON.stringify(sub));
+}
+/* açılışta: izin hâlâ varsa aboneliği tazele */
+async function notifBoot(){
+  if(!nf().on||!nfSupported())return;
+  if(Notification.permission!=='granted'){S.notif={...nf(),on:false};save();return}
+  try{const sub=await notifSubscribe();await notifSync({sub})}catch(e){console.error('bildirim',e)}
+}
+async function notifToggle(on,el){
+  if(!on){
+    S.notif={...nf(),on:false};save();openNotif();
+    try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+    if(fb&&me)fb.deleteDoc(fb.doc(db,'push',me)).catch(()=>{});
+    return;
+  }
+  if(cloudState!=='ok'){el.checked=false;toast('Buluta bağlanılamadı, biraz sonra tekrar dene.');return}
+  el.disabled=true;
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){openNotif();return}
+    const sub=await notifSubscribe();
+    S.notif={...nf(),on:true};save();
+    await notifSync({sub});
+    toast('Bildirimler açıldı');
+  }catch(e){
+    console.error(e);S.notif={...nf(),on:false};save();
+    toast(e.message==='novapid'?'Bildirim sunucusu henüz hazır değil, biraz sonra tekrar dene.':'Bildirimler açılamadı.');
+  }
+  openNotif();
+}
+function openNotif(){
+  const sh=$('#acctSheet'),n=nf(),sw=(k,v)=>`<input type="checkbox" class="sw" data-nf="${k}" ${v?'checked':''}>`;
+  let body;
+  if(!nfSupported()||!nfStandalone()){
+    body=`<p class="foot" style="padding-top:4px">Bildirimler yalnızca ana ekrana eklenen uygulamada çalışır. Safari'de Paylaş → Ana Ekrana Ekle'ye dokun, sonra Seri'yi ana ekrandan aç.</p>`;
+  }else{
+    const denied=Notification.permission==='denied';
+    body=`<div class="card" style="margin-top:8px"><label class="irow"><span class="t">Bildirimler</span>${sw('on',n.on&&!denied).replace('class="sw"',`class="sw" ${denied?'disabled':''}`)}</label></div>
+      ${denied?`<p class="foot">Bildirim izni kapalı. iPhone'da Ayarlar → Bildirimler → Seri'den açabilirsin.</p>`:''}
+      ${n.on&&!denied?`<span class="lbl">Hatırlatmalar</span><div class="card">
+        <label class="irow"><span class="t">Günlük hatırlatma<small>Bugün yapılmamış alışkanlık varsa</small></span>${sw('remind',n.remind)}</label>
+        ${n.remind?`<label class="irow"><span class="t">Saat</span><input type="time" id="nfTime" value="${n.time}"></label>`:''}
+        <label class="irow"><span class="t">Son gün sabahı<small>Aralıklı ve belirli günlerde, 09:00</small></span>${sw('morning',n.morning)}</label>
+      </div>
+      <span class="lbl">Ortak seriler</span><div class="card">
+        <label class="irow"><span class="t">Arkadaşların yapınca<small>Gün yalnızca seni beklerken</small></span>${sw('wait',n.wait)}</label>
+        <label class="irow"><span class="t">Gün sayılınca<small>Herkes tamamladığında</small></span>${sw('all',n.all)}</label>
+      </div>
+      <p class="foot">Bildirimler birkaç dakika gecikebilir.</p>`:''}`;
+  }
+  sh.innerHTML=shead('Bildirimler')+body;
+  if(!$('#acctModal').classList.contains('open'))openModal('acctModal');
+  if(n.on===false&&fb&&nfSupported())vapidKey().catch(()=>{});
+}
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.matches('[data-nf]')){
+    const k=t.dataset.nf;
+    if(k==='on')return notifToggle(t.checked,t);
+    S.notif={...nf(),[k]:t.checked};save();notifSync();if(k==='remind')openNotif();return;
+  }
+  if(t.id==='nfTime'&&t.value){S.notif={...nf(),time:t.value};save();notifSync()}
+});
+
 /* ================= BULUT (Firebase) ================= */
 let fb=null,db=null,me=null,cloudState='loading',authM=null,auth=null;
 const G={};
@@ -467,7 +577,7 @@ async function initCloud(){
     await accountBoot();
     (S.leave||[]).forEach(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{}));delete S.leave;
     S.groups.forEach(watch);
-    touch();startInbox();
+    touch();startInbox();notifBoot();
     handleHash();
     addEventListener('hashchange',handleHash);
     render();
@@ -1018,6 +1128,7 @@ function bindRecovery(onDone){
 }
 
 function openAccount(tab){
+  if(tab==='notif')return openNotif();
   const sh=$('#acctSheet');
   if(S.username){
     const em=auth&&auth.currentUser&&auth.currentUser.email,verified=!isFake(em);
@@ -1042,6 +1153,7 @@ function openAccount(tab){
         <span class="lbl" id="frLbl">Arkadaşlar</span><div class="card" id="frCard">${friendsHTML()}</div>
         <div class="err" id="fErr" role="alert"></div>
         <div class="card" style="margin-top:8px">${rec}<button class="act" data-atab="recovery" ${rec?'style="border-top:.5px solid var(--sep)"':''}>${verified||S.recoveryPending?'Kurtarma e-postasını değiştir':'Kurtarma e-postası ekle'}</button></div>
+        <div class="card" style="margin-top:16px"><button class="act" data-atab="notif">Bildirimler</button></div>
         <div class="card" style="margin-top:16px">
           <button class="act" data-logout>Çıkış yap</button>
           <button class="act red" data-delacct>Hesabı ve serileri sil</button>
@@ -1083,7 +1195,8 @@ function openAccount(tab){
     <div class="err" id="aErr" role="alert"></div>
     <div style="padding:8px 16px 0"><button class="pbtn full" id="aGo">${reg?'Kaydet':'Giriş yap'}</button></div>
     ${reg?'':'<div style="padding:6px 16px 0;text-align:center"><button class="act" data-atab="reset" style="text-align:center;font-size:15px">Şifremi unuttum</button></div>'}
-    ${reg?'<p class="foot">Kullanıcı adı: küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter.</p>':''}`;
+    ${reg?'<p class="foot">Kullanıcı adı: küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter.</p>':''}
+    <div class="card" style="margin-top:20px"><button class="act" data-atab="notif">Bildirimler</button></div>`;
   const go=async()=>{
     let id=$('#aName').value.trim();const pw=$('#aPass').value,err=$('#aErr');
     err.textContent='';

@@ -68,9 +68,11 @@ export async function main(database, sender) {
     const out = [];
     console.log(`abone ${uid.slice(0, 4)}…: saat ${hm} (${u.tz}), hatırlatma ${u.remind === false ? 'kapalı' : u.time}, bekleyen ${pending.length}/${items.length}, son gönderim ${sent.remind || '-'}`);
 
-    if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== day && pending.length) {
+    // gün + saat birlikte tutulur: kullanıcı saati değiştirirse aynı gün yeni saatte yine gönderilir
+    const rkey = `${day} ${u.time || '21:00'}`;
+    if (u.remind !== false && hm >= (u.time || '21:00') && sent.remind !== rkey && pending.length) {
       out.push({ title: pending.length === 1 ? `${pending[0].e || ''} ${pending[0].n} seni bekliyor`.trim() : `${pending.length} alışkanlık seni bekliyor`, body: pending.length === 1 ? 'Bugünü işaretlemeyi unutma.' : list(pending.map(i => i.n)), tag: 'remind' });
-      upd['sent.remind'] = day;
+      upd['sent.remind'] = rkey;
     }
     if (u.morning !== false && hm >= '09:00' && hm < '12:00' && sent.morning !== day) {
       const last = pending.filter(i => (i.k === 'i' && i.f === day) || i.k === 's');

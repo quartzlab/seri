@@ -444,7 +444,7 @@ function audit(){
 
 /* ================= BİLDİRİMLER ================= */
 /* hatırlatmaları GitHub Actions'taki gönderici yollar (push/send.mjs); burada abonelik ve ayarlar push/{uid} belgesine yazılır */
-const NF_DEF={on:false,remind:true,time:'21:00',morning:true,wait:true,all:true};
+const NF_DEF={on:false,remind:true,time:'21:00',morning:true,wait:true,all:true,social:true};
 const nf=()=>({...NF_DEF,...(S.notif||{})});
 const nfSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const nfStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
@@ -465,8 +465,8 @@ async function notifSync(extra){
   clearTimeout(nfT);
   const n=nf();if(!n.on||!fb||!me)return;
   let tz='Europe/Istanbul';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
-  const {on,remind,time,morning,wait,all}=n;
-  try{await fb.setDoc(fb.doc(db,'push',me),{on,remind,time,morning,wait,all,tz,items:notifItems(),upd:fb.serverTimestamp(),...(extra||{})},{merge:true})}
+  const {on,remind,time,morning,wait,all,social}=n;
+  try{await fb.setDoc(fb.doc(db,'push',me),{on,remind,time,morning,wait,all,social,tz,items:notifItems(),upd:fb.serverTimestamp(),...(extra||{})},{merge:true})}
   catch(e){console.error('bildirim',e)}
 }
 async function vapidKey(){
@@ -527,6 +527,9 @@ function openNotif(){
       <span class="lbl">Ortak seriler</span><div class="card">
         <label class="irow"><span class="t">Arkadaşların yapınca<small>Gün yalnızca seni beklerken</small></span>${sw('wait',n.wait)}</label>
         <label class="irow"><span class="t">Gün sayılınca<small>Herkes tamamladığında</small></span>${sw('all',n.all)}</label>
+      </div>
+      <span class="lbl">Arkadaşlar</span><div class="card">
+        <label class="irow"><span class="t">İstekler ve davetler<small>Arkadaşlık isteği, kabul ve seri daveti</small></span>${sw('social',n.social)}</label>
       </div>
       <p class="foot">Bildirimler birkaç dakika gecikebilir.</p>`:''}`;
   }

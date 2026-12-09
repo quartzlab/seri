@@ -63,7 +63,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
-  ortak seride "gün seni bekliyor" ve "gün sayıldı". iOS'ta yalnızca ana ekran uygulamasında çalışır.
+  ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti;
+  `sent.ib` = son bildirilen `at`, ilk turda eskiler atlanır). iOS'ta yalnızca ana ekran uygulamasında çalışır.
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

@@ -81,6 +81,23 @@ export async function main(database, sender) {
         upd['sent.morning'] = day;
       }
     }
+    // gelen kutusu: arkadaşlık isteği, kabul, seri daveti. İlk karşılaşmada eskiler için bildirim atılmaz.
+    if (u.social !== false) {
+      const base = typeof sent.ib === 'number' ? sent.ib : null;
+      if (base === null) upd['sent.ib'] = Date.now();
+      else {
+        const qs = await db.collection(`inbox/${uid}/items`).where('at', '>', new Date(base)).get();
+        let max = base;
+        for (const it of qs.docs.map(x => x.data()).sort((a, b) => a.at.toMillis() - b.at.toMillis())) {
+          const who = it.fromName ? '@' + it.fromName : 'Biri';
+          if (it.type === 'friend') out.push({ title: 'Arkadaşlık isteği', body: `${who} seni arkadaş olarak eklemek istiyor.`, tag: 'f_' + it.from });
+          else if (it.type === 'accept') out.push({ title: 'Yeni arkadaş', body: `${who} arkadaşlık isteğini kabul etti.`, tag: 'a_' + it.from });
+          else if (it.type === 'group') out.push({ title: 'Seri daveti', body: `${who} seni ${it.gemoji ? it.gemoji + ' ' : ''}${it.gname || 'bir'} serisine davet etti.`, tag: 'g_' + it.gid });
+          max = Math.max(max, it.at.toMillis());
+        }
+        if (max > base) upd['sent.ib'] = max;
+      }
+    } else if (typeof sent.ib === 'number') upd['sent.ib'] = Date.now(); // kapalıyken gelenler sonradan bildirilmesin
     for (const i of items.filter(i => i.g && i.sh)) {
       const g = await group(i.g);
       if (!g || !g.members[uid]) continue;

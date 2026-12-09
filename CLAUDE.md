@@ -8,7 +8,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Tasarım değişikliklerinde önce görsel/taslak göster, onay sonrası uygula. "İstişare edelim" derse kod yazma.
 - Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
   `gh api 'repos/quartzlab/seri/actions/runs?per_page=1&event=dynamic'` ile kontrol et
-  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı 15 dakikada bir ayrıca çalışır).
+  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı 5 dakikada bir ayrıca çalışır).
 - Göndermeden önce mümkünse Playwright ile yerel test yap (Firebase ağ istekleri engellenmiş halde sayfa açılır,
   `S`, `render()`, `openAdd()` gibi global fonksiyonlarla durum kurulabilir).
 
@@ -54,14 +54,16 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   uygulama içi arkadaş daveti eklendi.
 
 ## Bildirimler
-- Gönderici: `.github/workflows/push.yml` her 15 dakikada `push/send.mjs` çalıştırır (GitHub cron 10–30 dk gecikebilir).
+- Gönderici: `.github/workflows/push.yml` → `push/send.mjs`. **Tetikleyen cron-job.org** (Murat'ın hesabı, "Seri bildirim"):
+  5 dakikada bir GitHub API'ye `workflow_dispatch` POST'u atar (yalnızca bu depoda Actions yazma izni olan
+  ince ayarlı erişim anahtarıyla). GitHub'ın kendi `schedule` tetiği bu depoda hiç çalışmadı; dosyada duruyor ama güvenilmez.
+  Bildirimler gelmezse önce cron-job.org'daki çalışma geçmişine ve anahtarın süresine baktır.
   Tek gizli değer: `FIREBASE_SA` (Firebase servis hesabı JSON'u). GitHub gizli değer API'si bulut oturumundan kapalı.
 - VAPID anahtarlarını gönderici ilk çalışmada üretir: özel `secret/vapid` (istemciye kapalı), açık `meta/push.vapidPublic`.
 - İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
   ortak seride "gün seni bekliyor" ve "gün sayıldı". iOS'ta yalnızca ana ekran uygulamasında çalışır.
-- Herkese açık depoda zamanlanmış iş akışları 60 gün depo hareketsiz kalırsa GitHub tarafından durdurulur.
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

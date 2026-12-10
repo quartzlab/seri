@@ -1,0 +1,7 @@
+{
+  "name": "seri-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test *.test.mjs" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

@@ -1,7 +1,11 @@
 // Seri servis çalışanı: önce önbellek (anında açılış), yeni sürüm arka planda iner ve bir sonraki açılışta görünür.
-const CACHE = 'seri-v3';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
+// Uygulama dosyaları (APP) birlikte güncellenir: hepsi başarıyla indirilmeden önbellekteki sürüm değişmez,
+// böylece yeni index.html eski bir betikle (ya da tersi) karışmaz.
+const CACHE = 'seri-v4';
+const APP = ['./index.html', './style.css', './js/core.js', './js/notif.js', './js/cloud.js', './js/social.js', './js/account.js', './js/ui.js', './js/main.js'];
+const CORE = [...APP, './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 const FB = 'https://www.gstatic.com/firebasejs/';
+const APP_URLS = new Set(APP.map(u => new URL(u, self.location).href));
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,6 +18,21 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
+
+// uygulama dosyalarını tek parça tazele (açılış başına bir kez)
+let refreshing = null;
+function refreshApp() {
+  if (refreshing) return refreshing;
+  refreshing = Promise.all(APP.map(u => fetch(u, { cache: 'no-cache' })))
+    .then(async res => {
+      if (!res.every(r => r.ok)) return;
+      const c = await caches.open(CACHE);
+      await Promise.all(res.map((r, i) => c.put(APP[i], r)));
+    })
+    .catch(() => {})
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -31,20 +50,31 @@ self.addEventListener('fetch', e => {
 
   if (url.origin !== location.origin) return; // Firestore, giriş vb. doğrudan ağdan
 
-  // Kendi dosyalarımız: önbellekten hemen ver, arka planda tazele
-  const page = req.mode === 'navigate';
-  const key = page ? './index.html' : req;
-  const fresh = fetch(page ? new Request('./index.html', { cache: 'no-cache' }) : req, page ? undefined : { cache: 'no-cache' })
+  // sayfa: önbellekteki sürüm hemen açılır, bütün uygulama dosyaları arka planda birlikte tazelenir
+  if (req.mode === 'navigate') {
+    e.waitUntil(refreshApp());
+    e.respondWith(caches.match('./index.html').then(m => m || fetch(req)).catch(() => caches.match('./index.html')));
+    return;
+  }
+
+  // uygulama dosyaları: yalnızca önbellekten (tazeleme yukarıda, tek parça)
+  const path = url.origin + url.pathname;
+  if (APP_URLS.has(path)) {
+    e.respondWith(caches.match(path).then(m => m || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(path, copy)); }
+      return res;
+    })));
+    return;
+  }
+
+  // diğerleri (simgeler, manifest): önbellekten hemen ver, arka planda tazele
+  const fresh = fetch(req, { cache: 'no-cache' })
     .then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(
-    caches.match(key, { ignoreSearch: true })
-      .then(m => m || fresh)
-      .catch(() => caches.match('./index.html'))
-  );
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(m => m || fresh));
 });
 
 // Bildirimler: gönderici push/send.mjs. iOS her push için görünür bildirim ister.

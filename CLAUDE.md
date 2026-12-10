@@ -9,14 +9,21 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
   `gh api 'repos/quartzlab/seri/actions/runs?per_page=1&event=dynamic'` ile kontrol et
   (`event=dynamic` Pages yayınını süzer; bildirim iş akışı her dakika ayrıca çalışır).
-- Göndermeden önce mümkünse Playwright ile yerel test yap (Firebase ağ istekleri engellenmiş halde sayfa açılır,
-  `S`, `render()`, `openAdd()` gibi global fonksiyonlarla durum kurulabilir).
+- **Göndermeden önce testleri çalıştır**: `cd tests && node --test *.test.mjs` (önce `push/` içinde `npm install`).
+  Hepsi geçmeden `main`'e gönderme. GitHub'da da her gönderimde çalışır (`.github/workflows/test.yml`, "Testler"),
+  ama Pages yayını testleri beklemez; asıl güvence yerel çalıştırma. Yeni özellikte ilgili teste ekle.
+  - `app.test.mjs`: tarayıcıda ana akışlar (Firebase engelli, tarih sabit 10.12.2026). `S`, `render()`, `openAdd()` gibi
+    global fonksiyonlarla durum kurulur. `send.test.mjs`: bildirim göndericisi, sahte veritabanıyla.
+    `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş ve internetsiz açılış.
 
 ## Yapı
-- Tek dosya: `index.html` (HTML + CSS + JS, derleme adımı yok). Ana betik klasik `<script>`, fonksiyonlar global.
-- `sw.js`: servis çalışanı. Kendi dosyalarımız için **önce önbellek** (arka planda tazeler) → güncellemeler
-  kullanıcıya bir sonraki açılışta görünür. Firebase SDK (`gstatic.com/firebasejs/...`) önbellekte saklanır.
-  `CACHE` adını değiştirmek eski önbelleği siler.
+- Derleme adımı yok. `index.html` (yalnızca HTML iskeleti), `style.css`, `js/` altında klasik betikler; sırayla yüklenir,
+  fonksiyon ve değişkenler ortak (global): `core` (sabitler, `S`, yardımcılar, `audit`) → `notif` → `cloud` (Firebase)
+  → `social` → `account` → `ui` (çizim, adımlar, eylemler, pencereler) → `main` (olaylar, açılış).
+  Bir dosyanın en üst düzeyde çalışan kodu yalnızca kendinden önceki dosyalara dayanabilir.
+- `sw.js`: servis çalışanı. **Önce önbellek**; uygulama dosyaları (`APP` listesi) her açılışta arka planda **birlikte**
+  tazelenir (hepsi inmeden önbellek değişmez) → güncellemeler bir sonraki açılışta görünür. **Yeni bir JS/CSS dosyası
+  eklersen `APP` listesine ve `index.html`'e ekle, `CACHE` adını artır** (eski önbelleği siler). Firebase SDK önbellekte saklanır.
 - `manifest.json`, ikonlar, `.nojekyll`.
 - `firestore.rules`: Firestore güvenlik kuralları. Bildirim iş akışı (`push/send.mjs` → `syncRules`) her çalışmada
   Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); `main`'e göndermek yeterli (~15–30 dk).

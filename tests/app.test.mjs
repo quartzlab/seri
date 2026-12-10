@@ -1,0 +1,149 @@
+// Uygulamanın ana akışları: gerçek tarayıcıda, Firebase ağı kapalı, tarih sabit (Perşembe 10 Aralık 2026 10:00, İstanbul).
+// Çalıştırma: node --test tests/
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+
+const URL_ = 'file://' + fileURLToPath(new URL('../index.html', import.meta.url));
+const NOW = new Date('2026-12-10T10:00:00+03:00');
+const T = '2026-12-10', Y = '2026-12-09';
+const ago = n => { const d = new Date(Date.UTC(2026, 11, 10 - n)); return d.toISOString().slice(0, 10); };
+
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); });
+
+const H = (o = {}) => ({ id: 'h' + Math.random().toString(36).slice(2, 7), name: 'Kitap', emoji: '📚', color: '#30D158', created: ago(30),
+  stageIdx: 0, progress: 0, streak: 0, best: 0, total: 0, breaks: 0, history: [], lastDate: null, mastered: false, rounds: 0, ...o });
+
+/* durum S ile açılır; sayfa hataları toplanır */
+async function open(state, { scheme = 'dark' } = {}) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+  await ctx.route(/firebase|googleapis|gstatic/, r => r.abort());
+  if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('seri-v1')) localStorage.setItem('seri-v1', s); },
+    JSON.stringify({ xp: 0, level: 1, groups: [], gseen: {}, ...state }));
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(NOW);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(URL_);
+  await page.waitForTimeout(300);
+  page.done = async () => { assert.deepEqual(errors, [], 'sayfa hatası'); await ctx.close(); };
+  return page;
+}
+const habit = (p, i = 0) => p.evaluate(i => S.habits[i], i);
+const sections = p => p.$$eval('#main .hdr h2', x => x.map(e => e.textContent));
+
+test('boş açılış ve iki tema hatasız', async () => {
+  for (const scheme of ['dark', 'light']) {
+    const p = await open(null, { scheme });
+    assert.equal(await p.isVisible('#empty'), true);
+    await p.done();
+  }
+});
+
+test('yeni alışkanlık formdan eklenir', async () => {
+  const p = await open({ habits: [] });
+  await p.evaluate(() => openAdd());
+  await p.fill('#emoInp', '🏃');
+  await p.fill('#hName', 'Koşu');
+  await p.click('#addBtn');
+  const h = await habit(p);
+  assert.equal(h.name, 'Koşu');
+  assert.equal(h.emoji, '🏃');
+  assert.deepEqual(await sections(p), ['Yapılacak']);
+  await p.done();
+});
+
+test('günlük işaretleme, kalıcılık ve geri alma', async () => {
+  const p = await open({ habits: [H({ progress: 2, streak: 2, lastDate: Y, total: 2 })] });
+  await p.click('[data-check]');
+  await p.waitForTimeout(500);
+  let h = await habit(p);
+  assert.equal(h.lastDate, T); assert.equal(h.streak, 3); assert.equal(h.progress, 3);
+  assert.deepEqual(await sections(p), ['Tamamlandı']);
+  await p.reload(); await p.waitForTimeout(300);
+  h = await habit(p);
+  assert.equal(h.streak, 3, 'yeniden açınca korunur');
+  await p.click('[data-undo]');
+  h = await habit(p);
+  assert.equal(h.lastDate, Y); assert.equal(h.streak, 2); assert.equal(h.progress, 2);
+  await p.done();
+});
+
+test('bölüm tamamlanınca sıradaki açılır', async () => {
+  const p = await open({ habits: [H({ progress: 6, streak: 6, lastDate: Y })] });
+  await p.click('[data-check]');
+  await p.waitForTimeout(900);
+  const h = await habit(p);
+  assert.equal(h.stageIdx, 1); assert.equal(h.progress, 0); assert.equal(h.streak, 7);
+  assert.equal(await p.evaluate(() => $('#celebModal').classList.contains('open')), true);
+  await p.done();
+});
+
+test('gün atlanınca bölüm baştan başlar', async () => {
+  const p = await open({ habits: [H({ progress: 4, streak: 4, lastDate: ago(2) })] });
+  const h = await habit(p);
+  assert.equal(h.progress, 0); assert.equal(h.streak, 0); assert.equal(h.breaks, 1);
+  await p.done();
+});
+
+test('aralıklı seri: süresi dolmayan bekler, dolan sıfırlanır', async () => {
+  const p = await open({ habits: [H({ name: 'Spor', every: 3, streak: 2, total: 2, lastDate: Y }), H({ name: 'Yüzme', every: 2, streak: 5, total: 5, lastDate: ago(3) })] });
+  assert.deepEqual(await sections(p), ['Yapılacak', 'Aralıklı']);
+  const [a, b] = await p.evaluate(() => S.habits);
+  assert.equal(a.streak, 2);
+  assert.equal(b.streak, 0); assert.equal(b.breaks, 1);
+  await p.done();
+});
+
+test('belirli günler: seçili olmayan günde işaretlenemez', async () => {
+  // 10 Aralık 2026 perşembe (4)
+  const p = await open({ habits: [H({ name: 'Pzt', days: [1] }), H({ name: 'Per', days: [4] })] });
+  assert.equal(await p.$$eval('[data-check]', x => x.length), 1);
+  await p.click('[data-check]'); await p.waitForTimeout(500);
+  const [a, b] = await p.evaluate(() => S.habits);
+  assert.equal(a.lastDate, null); assert.equal(b.lastDate, T);
+  await p.done();
+});
+
+test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
+  const steps = [{ id: 'a', n: 'Antibiyotik', k: 2, t: ['08:00', '20:00'], no: 'Tok karnına' }, { id: 'b', n: 'Vitamin' }];
+  const p = await open({ habits: [H({ name: 'İlaçlar', steps, lastDate: Y, streak: 1, progress: 1 })] });
+  const cnt = () => p.evaluate(() => stepDoneN(S.habits[0]) + '/' + stepTot(S.habits[0]));
+  await p.click('[data-steps]'); await p.waitForTimeout(250);
+  const row = async i => (await p.$$('.qpop [data-step]'))[i];
+  // not ⓘ işaretlemez
+  await p.click('.qpop [data-stinfo="a"]'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '0/3');
+  assert.equal(await p.$eval('.qpop .note', e => e.textContent), 'Tok karnına');
+  await (await row(0)).click(); await p.waitForTimeout(150);
+  await (await row(0)).click(); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '2/3');
+  await (await row(1)).click(); await p.waitForTimeout(700);
+  let h = await habit(p);
+  assert.equal(h.lastDate, T, 'bütün dozlar bitince gün sayılır'); assert.equal(h.streak, 2);
+  // uzun basma: bir doz geri, gün geri alınır
+  await p.click('[data-steps]'); await p.waitForTimeout(250);
+  const bb = await (await row(0)).boundingBox();
+  await p.mouse.move(bb.x + 40, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(200);
+  h = await habit(p);
+  assert.equal(await cnt(), '2/3'); assert.equal(h.lastDate, Y); assert.equal(h.streak, 1);
+  // bildirim özeti saatli adımı taşır
+  const st = await p.evaluate(() => notifItems()[0].st);
+  assert.deepEqual(st.map(x => [x.id, x.c]), [['a', 1]]);
+  await p.done();
+});
+
+test('detay ve düzenleme ekranları açılır', async () => {
+  const p = await open({ habits: [H({ steps: [{ id: 'a', n: 'Bir' }] }), H({ name: 'Aralıklı', every: 2 }), H({ name: 'Günler', days: [1, 3] })] });
+  for (const id of await p.evaluate(() => S.habits.map(h => h.id))) {
+    await p.evaluate(id => { openDetail(id); openEdit(id); closeModal('addModal'); }, id);
+  }
+  await p.evaluate(() => { openEdit(S.habits[0].id); openStep(0); });
+  assert.equal(await p.inputValue('#stName'), 'Bir');
+  await p.done();
+});

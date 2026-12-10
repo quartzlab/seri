@@ -213,9 +213,17 @@ button.frow{width:100%;text-align:left}
 .frow input::placeholder{color:var(--ter)}
 .inb .sub,.inb .sub em{white-space:normal;overflow:visible;text-overflow:clip}
 .irow>span:first-child{flex:none;min-width:96px}
-.cols{padding:14px 18px;display:flex;justify-content:space-between}
-.cols button{width:36px;height:36px;border-radius:18px;transition:transform .2s var(--spring),box-shadow .2s}
-.cols button.sel{box-shadow:0 0 0 3px var(--sheetcard),0 0 0 5px var(--c)}
+.prev{position:relative;overflow:visible}
+.cpk{width:44px;height:52px;margin-right:2px}
+.cpk .pn{position:absolute;left:calc(50% + 6px);top:calc(50% + 6px);width:18px;height:18px;border-radius:9px;background:var(--acc);border:2px solid var(--sheetcard);display:grid;place-items:center;color:#fff;box-sizing:border-box}
+.cpk .pn svg{width:8px;height:8px}
+.cpop{position:absolute;right:8px;top:calc(100% + 6px);padding:10px 14px 12px;background:var(--sheetcard);border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:5}
+.cpop[hidden]{display:none}
+.cpop small{display:block;font-size:12px;color:var(--sub);margin:0 0 8px 2px}
+.cpop .r{display:flex;gap:12px}
+.cpop button{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--c);color:var(--k)}
+.cpop button.sel{background:var(--c)}
+.cpop svg{width:14px;height:14px}
 .ico .em{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;line-height:1;max-width:100%}
 .ico .em i{font-style:normal;display:block;flex:none}
 .ico .em.e2{font-size:.56em}

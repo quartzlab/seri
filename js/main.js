@@ -3,6 +3,8 @@
 document.addEventListener('click',e=>{
   const t=e.target;
   let b;
+  if(!t.closest('#cPop')&&!$('#cPop').hidden&&!t.closest('#cBtn'))cPop(false);
+  if(t.closest('#cBtn'))return cPop($('#cPop').hidden);
   if(b=t.closest('[data-stinfo]')){
     const s2=b.closest('[data-step]');if(lpDone){lpDone=false;return}
     noteOpen=noteOpen===b.dataset.stinfo?null:b.dataset.stinfo;stepRedraw(s2,s2.dataset.step.split('|')[0]);return}
@@ -30,7 +32,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-open-add]'))return openAdd();
   if(t.closest('[data-close]'))return t.closest('.modal').classList.remove('open');
   if(t.classList.contains('modal'))return t.classList.remove('open');
-  if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;drawKind();return drawPickers()}
+  if(b=t.closest('[data-c]')){addSel.color=b.dataset.c;drawKind();drawPickers();return cPop(false)}
   if(b=t.closest('[data-kind]')){addSel.kind=b.dataset.kind;drawKind();if(addSel.kind==='group'&&!$('#gNick').value)$('#gNick').focus();return}
   if(b=t.closest('[data-mode]')){addSel.mode=b.dataset.mode;return drawKind()}
   if(b=t.closest('[data-inyes]'))return inboxYes(b.dataset.inyes);

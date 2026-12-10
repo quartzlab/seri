@@ -267,21 +267,24 @@ function openAdd(){
   addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];addSel.inv=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
-  drawPickers();drawKind();
+  drawPickers();drawKind();cPop(false);
   openModal('addModal');
 }
+function cPop(o){$('#cPop').hidden=!o;$('#cBtn').setAttribute('aria-expanded',o)}
 function openEdit(id){
   const h=find(id);if(!h)return;
   closeModal('detailModal');
   Object.assign(addSel,{editId:id,emoji:h.emoji,color:col(h.color),kind:'solo',mode:'solo',steps:(h.steps||[]).map(x=>({...x}))});
   $('#hName').value=h.name;
   $('#addTitle').textContent='Düzenle';$('#kindSeg').hidden=true;$('#stagesInfo').hidden=true;
-  drawPickers();drawKind();
+  drawPickers();drawKind();cPop(false);
   openModal('addModal');
 }
 function drawPickers(){
   const c=addSel.color;
-  $('#cGrid').innerHTML=COLORS.map((x,i)=>`<button data-c="${x}" class="${x===c?'sel':''}" style="background:${x};--c:${x}" aria-label="${CNAMES[i]}" aria-pressed="${x===c}"></button>`).join('');
+  $('#cGrid').innerHTML=COLORS.map((x,i)=>`<button type="button" data-c="${x}" class="${x===c?'sel':''}" style="--c:${x};--k:${ink(x)}" aria-label="${CNAMES[i]}" aria-pressed="${x===c}">${x===c?IC.ck:''}</button>`).join('');
+  const cb=$('#cBtn');cb.style.cssText=`--c:${c};--k:${ink(c)}`;$('#cBtnIn').innerHTML=IC.ck;
+  cb.setAttribute('aria-label','İşaret rengi: '+CNAMES[COLORS.indexOf(c)]);
   if($('#emoInp').value!==addSel.emoji)$('#emoInp').value=addSel.emoji;
   drawPreview();
 }

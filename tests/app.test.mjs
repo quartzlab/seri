@@ -50,10 +50,21 @@ test('yeni alışkanlık formdan eklenir', async () => {
   await p.evaluate(() => openAdd());
   await p.fill('#emoInp', '🏃');
   await p.fill('#hName', 'Koşu');
+  // renk: işaret düğmesi menüyü açar, seçilen renk düğmeye ve alışkanlığa geçer
+  assert.equal(await p.isVisible('#cPop'), false);
+  await p.click('#cBtn'); await p.waitForTimeout(100);
+  assert.equal(await p.isVisible('#cPop'), true);
+  const red = await p.evaluate(() => COLORS[5]);
+  await p.click(`#cGrid [data-c="${red}"]`); await p.waitForTimeout(100);
+  assert.equal(await p.isVisible('#cPop'), false);
+  assert.match(await p.getAttribute('#cBtn', 'style'), new RegExp(red));
+  await p.click('#cBtn'); await p.click('#hName'); await p.waitForTimeout(100);
+  assert.equal(await p.isVisible('#cPop'), false, 'dışarı dokununca kapanır');
   await p.click('#addBtn');
   const h = await habit(p);
   assert.equal(h.name, 'Koşu');
   assert.equal(h.emoji, '🏃');
+  assert.equal(h.color, red);
   assert.deepEqual(await sections(p), ['Yapılacak']);
   await p.done();
 });

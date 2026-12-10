@@ -63,6 +63,8 @@
         <input id="emoInp" aria-label="Simge (en fazla 3 emoji)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></span>
       <label class="vh" for="hName">Alışkanlığın adı</label>
       <input class="nm" id="hName" maxlength="40" placeholder="Alışkanlığın adı" autocomplete="off">
+      <button type="button" class="chk on cpk" id="cBtn" aria-haspopup="true" aria-expanded="false"><span id="cBtnIn"></span><i class="pn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></i></button>
+      <div class="cpop" id="cPop" hidden><small>İşaret rengi</small><div class="r" id="cGrid"></div></div>
     </div>
     <p class="foot">Simgeye dokunup klavyendeki 😀 tuşuyla en fazla 3 emoji seç.</p>
     <div id="stepsBox"><span class="lbl">Adımlar · isteğe bağlı</span><div class="card" id="stepList"></div>
@@ -76,8 +78,6 @@
       <div class="card" style="margin-top:12px"><label class="irow"><span>Takma adın</span><input id="gNick" maxlength="20" placeholder="ör. Murat" autocomplete="off"></label></div>
       <div id="invBox"></div>
     </div>
-    <span class="lbl">Renk</span>
-    <div class="card cols" id="cGrid"></div>
     <div id="everyBox"><span class="lbl">Sıklık</span>
       <div class="card"><div class="irow"><span>Ne sıklıkla?</span><span class="step"><button type="button" data-every="-1" aria-label="Daha sık">−</button><output id="everyOut">Her gün</output><button type="button" data-every="1" aria-label="Daha seyrek">+</button></span></div>
       <span class="wlbl">Haftanın günleri</span><div class="wdays" id="wDays"></div></div></div>

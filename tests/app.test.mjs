@@ -48,8 +48,12 @@ test('boş açılış ve iki tema hatasız', async () => {
 test('yeni alışkanlık formdan eklenir', async () => {
   const p = await open({ habits: [] });
   await p.evaluate(() => openAdd());
+  assert.equal(await p.evaluate(() => $('#emoHint').classList.contains('on')), false, 'ipucu başta gizli');
+  await p.focus('#emoInp');
+  assert.equal(await p.evaluate(() => $('#emoHint').classList.contains('on')), true, 'simgeye dokununca belirir');
   await p.fill('#emoInp', '🏃');
   await p.fill('#hName', 'Koşu');
+  assert.equal(await p.evaluate(() => $('#emoHint').classList.contains('on')), false, 'ada geçince kaybolur');
   // renk: işaret düğmesi menüyü açar, seçilen renk düğmeye ve alışkanlığa geçer
   assert.equal(await p.isVisible('#cPop'), false);
   await p.click('#cBtn'); await p.waitForTimeout(100);
@@ -76,10 +80,11 @@ test('günlük işaretleme, kalıcılık ve geri alma', async () => {
   let h = await habit(p);
   assert.equal(h.lastDate, T); assert.equal(h.streak, 3); assert.equal(h.progress, 3);
   assert.deepEqual(await sections(p), ['Tamamlandı']);
-  await p.reload(); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForSelector('[data-undo]');
   h = await habit(p);
   assert.equal(h.streak, 3, 'yeniden açınca korunur');
   await p.click('[data-undo]');
+  await p.waitForFunction(y => S.habits[0].lastDate === y, Y);
   h = await habit(p);
   assert.equal(h.lastDate, Y); assert.equal(h.streak, 2); assert.equal(h.progress, 2);
   await p.done();

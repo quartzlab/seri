@@ -74,6 +74,8 @@ emo.addEventListener('input',()=>{
   if(emo.value!==v)emo.value=v;
   addSel.emoji=v;drawPreview();
 });
+emo.addEventListener('focus',()=>$('#emoHint').classList.add('on'));
+emo.addEventListener('blur',()=>$('#emoHint').classList.remove('on'));
 emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hName').focus()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
 $('#stName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveStep()}});

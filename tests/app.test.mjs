@@ -163,6 +163,9 @@ test('detay ve düzenleme ekranları açılır', async () => {
   for (const id of await p.evaluate(() => S.habits.map(h => h.id))) {
     await p.evaluate(id => { openDetail(id); openEdit(id); closeModal('addModal'); }, id);
   }
+  await p.evaluate(id => openDetail(id), await p.evaluate(() => S.habits[1].id));
+  const tl = await p.$eval('#detailSheet .tiles', e => e.textContent);
+  assert.match(tl, /En iyi seri/); assert.match(tl, /seans/); assert.doesNotMatch(tl, /Bozulan|Mevcut/);
   await p.evaluate(() => { openEdit(S.habits[0].id); openStep(0); });
   assert.equal(await p.inputValue('#stName'), 'Bir');
   await p.done();

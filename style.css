@@ -243,11 +243,12 @@ button.frow{width:100%;text-align:left}
 .dh p{font-size:15px;color:var(--sec);margin-top:2px;letter-spacing:-.23px;line-height:20px}
 .dh.c{flex-direction:column;text-align:center;gap:12px;padding:0 24px 4px}
 .dh.c .ico{width:72px;height:72px;border-radius:19px;font-size:38px}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 16px}
-.tile{background:var(--sheetcard);border-radius:22px;padding:14px 16px}
-.tile small{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--sec)}
-.tile b{display:block;font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
-.tile b span{font-size:15px;font-weight:600;color:var(--sec);margin-left:3px}
+.tiles{display:flex;margin:0 16px;background:var(--sheetcard);border-radius:22px}
+.tiles>div{flex:1;min-width:0;padding:12px 16px}
+.tiles>div+div{border-left:.5px solid var(--sep)}
+.tiles small{display:block;font-size:13px;font-weight:600;color:var(--sec)}
+.tiles b{display:block;font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.tiles b span{font-size:15px;font-weight:600;color:var(--sec);margin-left:3px}
 .st{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:60px;position:relative}
 .st+.st::before{left:60px}
 .sym{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;flex:none}

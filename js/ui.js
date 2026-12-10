@@ -326,11 +326,10 @@ function stageRows(h,c){
     return `<div class="st ${on?'':'lock'}"><span class="sym" style="background:${on?c+'33':'var(--fill2)'}">${sym(i,on?c:'var(--sec)',17)}</span><span class="t">${cur?`<b style="font-weight:600">${s.name}</b>`:s.name}<small>${s.days} gün üst üste${cur?' · şu an buradasın':''}</small></span>${right}</div>`;
   }).join('');
 }
-const tiles=(h,a,b,u='gün')=>`<div class="tiles">
-  <div class="tile"><small>${sym(0,'#FF9F0A',12)}${a}</small><b>${h.streak||0}<span>${u}</span></b></div>
-  <div class="tile"><small>En iyi seri</small><b>${h.best||0}<span>${u}</span></b></div>
-  <div class="tile"><small>${h.group?'Senin toplamın':'Toplam'}</small><b>${h.total||0}<span>${u}</span></b></div>
-  <div class="tile"><small>${b}</small><b>${h.breaks||0}</b></div></div>`;
+/* rekor ve toplam: tek ince kart (mevcut seri satırda ve bölümlerde, toplam haritada zaten görünüyor) */
+const tiles=(h,u='gün')=>`<div class="tiles">
+  <div><small>En iyi seri</small><b>${h.best||0}<span>${u}</span></b></div>
+  <div><small>${h.group?'Senin toplamın':'Toplam'}</small><b>${h.total||0}<span>${u}</span></b></div></div>`;
 /* serinin başlangıcından bu yana geçen gün (haritanın başlığı ve konumu için) */
 function heatAge(h){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
   const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};return Math.max(0,dn(t)-dn(first))}
@@ -352,7 +351,7 @@ function openDetail(id){
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
-    ${per(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
+    ${tiles(h,per(h)?'seans':'gün')}
     ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için adımı basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
     ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
@@ -396,7 +395,7 @@ function openGroupDetail(gid){
     <div class="card pcard"><span class="ring"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="9"/>${prog?`<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`:''}</svg><b>${prog}/${st.days}</b></span>
       <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'Efsane':st.name+' bölümü'}</span><span class="ps">${ps}</span></span></div>
     <span class="lbl">${h.shared?'Bugün':'Sıralama'}</span><div class="card">${rows}</div>
-    <span class="lbl">Özet</span>${tiles(h,h.shared?'Grup serisi':'Mevcut seri',h.shared?'Grup serisi bozuldu':'Bozulan seri')}
+    <span class="lbl">Özet</span>${tiles(h)}
     ${h.mastered?'':rtCard(gid,true)}
     <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
     <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>

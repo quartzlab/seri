@@ -35,7 +35,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Yalnızca seçili günlerde işaretlenir; seçili bir gün yapılmadan geçerse seri sıfırlanır, diğer günler etkilemez.
   Seçili olmayan günlerde "Aralıklı" bölümünde, işaret düğmesi gizli. Yine kişisel, oluşturulurken seçilir, seans sayılır.
   Yardımcılar: `sch`, `per` (aralıklı ya da belirli gün), `isSch`, `schNext`, `freqTxt`, `daysTxt`.
-- **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n,k?,t?}]: `k` günde kaç kez (1–6), `t` doz saatleri,
+- **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n,k?,t?,no?}]: `k` günde kaç kez (1–6), `t` doz saatleri, `no` not (ⓘ ile açılır),
   `''` = saatsiz). Bugünkü doz sayıları `sd` ({date,c:{adımId:sayı}}; eski `sd.done` dizisi de okunur).
   Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
   Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`). Adım ayarı `#stepModal`

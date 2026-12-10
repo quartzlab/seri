@@ -128,6 +128,12 @@ button.stp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stp .sn2{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 0}
 .stp .sn2 small{font-size:13px;color:var(--sec);margin-top:1px}
 #stTimes:empty{display:none}
+.inf{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--sec);color:var(--sec);font-size:11px;font-weight:700;font-style:italic;font-family:Georgia,'Times New Roman',serif;margin-left:6px;vertical-align:2px;text-decoration:none;position:relative}
+.inf::after{content:"";position:absolute;inset:-12px}
+.inf.on{background:var(--c);border-color:var(--c);color:var(--k)}
+.stp .note{margin:6px 0 2px;font-size:14px;line-height:19px;color:var(--label);background:var(--fill2);border-radius:10px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere;text-decoration:none}
+textarea.nt{display:block;width:100%;border:0;background:none;outline:none;font:inherit;font-size:17px;color:inherit;resize:none;padding:14px 16px;min-height:84px}
+textarea.nt::placeholder{color:var(--ter)}
 .stp .sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stp.done .sn{color:var(--sec);text-decoration:line-through}
 .stp:disabled{opacity:.5;cursor:default}
@@ -377,6 +383,8 @@ button.chk:active span{transform:scale(.82)}
     <div class="card"><div class="irow"><span>Günde kaç kez?</span><span class="step"><button type="button" data-stk="-1" aria-label="Azalt">−</button><output id="stOut">1 kez</output><button type="button" data-stk="1" aria-label="Artır">+</button></span></div></div>
     <span class="lbl">Hatırlatma saatleri · isteğe bağlı</span>
     <div class="card" id="stTimes"></div>
+    <span class="lbl">Not · isteğe bağlı</span>
+    <div class="card"><label class="vh" for="stNote">Not</label><textarea class="nt" id="stNote" rows="3" maxlength="200" placeholder="ör. Tok karnına, 1 tablet"></textarea></div>
     <p class="foot">Saati olan doz, o saatte işaretlenmemişse bildirim gönderilir (bildirimler açıksa). Saati boş bırakılan doz hatırlatılmaz. Bildirimler birkaç dakika gecikebilir; Seri tıbbi bir hatırlatıcının yerini tutmaz.</p>
     <div class="card" style="margin-top:24px" id="stDel"><button class="act red" type="button">Adımı sil</button></div>
   </div>
@@ -1429,7 +1437,7 @@ function stepRows(h){
   return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=(x.t||[])[v];
     const mark=on||k===1?`<span class="ck ${on?'on':''}"></span>`:`<span class="cnt">${v}/${k}</span>`;
     const sub=!on&&nt?`<small>${k>1?'Sonraki ':''}${nt}</small>`:'';
-    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}</span>${sub}</span></button>`}).join('');
+    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}${x.no?`<span class="inf ${noteOpen===x.id?'on':''}" role="button" tabindex="0" data-stinfo="${x.id}" aria-label="${esc(x.n)}: not" aria-expanded="${noteOpen===x.id}">i</span>`:''}</span>${sub}${x.no&&noteOpen===x.id?`<span class="note">${esc(x.no)}</span>`:''}</span></button>`}).join('');
 }
 function toggleStep(id,sid,down){
   let h=find(id);const t=today();
@@ -1460,25 +1468,27 @@ function openStep(i){
 }
 function drawStep(){
   const x=stEd.x,k=stK(x);
-  $('#stName').value=x.n;$('#stOut').textContent=k+' kez';
+  $('#stName').value=x.n;$('#stNote').value=x.no||'';$('#stOut').textContent=k+' kez';
   $('[data-stk="-1"]').disabled=k<=1;$('[data-stk="1"]').disabled=k>=6;
   $('#stTimes').innerHTML=[...Array(k)].map((_,j)=>`<label class="irow"><span>${k>1?`${j+1}. doz`:'Saat'}</span><input type="time" data-stt="${j}" value="${(x.t||[])[j]||''}"></label>`).join('');
   $('#stDel').hidden=stEd.i==null;
 }
-function syncStep(){stEd.x.n=$('#stName').value;stEd.x.t=[...document.querySelectorAll('[data-stt]')].map(e=>e.value||'')}
+function syncStep(){stEd.x.n=$('#stName').value;stEd.x.no=$('#stNote').value;stEd.x.t=[...document.querySelectorAll('[data-stt]')].map(e=>e.value||'')}
 function saveStep(){
   syncStep();const x=stEd.x;x.n=x.n.trim().slice(0,40);
   if(!x.n){shake('#stName');return}
   const k=stK(x),t=x.t.slice(0,k);
   const y={id:x.id,n:x.n};if(k>1)y.k=k;if(t.some(Boolean))y.t=t;
+  const no=(x.no||'').trim().slice(0,200);if(no)y.no=no;
   if(stEd.i==null)addSel.steps.push(y);else addSel.steps[stEd.i]=y;
   closeModal('stepModal');drawSteps();
 }
 const stSub=x=>{const k=stK(x),t=(x.t||[]).filter(Boolean);return `Günde ${k} · ${t.length?t.join(', '):'saat yok'}`};
+let noteOpen=null;
 /* ana ekranda adımlar için hızlı liste */
 let quickId=null;
 addEventListener('scroll',()=>{if(quickId)closeQuick()},{passive:true});
-function closeQuick(){quickId=null;document.querySelectorAll('.qdim,.qrow,.qpop').forEach(e=>e.remove())}
+function closeQuick(){quickId=null;noteOpen=null;document.querySelectorAll('.qdim,.qrow,.qpop').forEach(e=>e.remove())}
 function openQuick(id){
   const h=find(id),btn=document.querySelector(`[data-steps="${id}"]`);
   document.querySelectorAll('.qdim,.qrow,.qpop').forEach(e=>e.remove());
@@ -1649,6 +1659,7 @@ function heat(h,c){
 
 function openDetail(id){
   const h=find(id);if(!h)return;
+  if(!$('#detailModal').classList.contains('open'))noteOpen=null;
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
@@ -1737,15 +1748,18 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');cl
 
 
 function stepTap(b,dn){
-    const [id,sid]=b.dataset.step.split('|'),inQ=!!b.closest('.qpop'),dm=$('#detailModal'),sh=$('#detailSheet');
-    toggleStep(id,sid,dn);
+    const [id,sid]=b.dataset.step.split('|');
+    toggleStep(id,sid,dn);stepRedraw(b,id);
+}
+function stepRedraw(b,id){
+    const inQ=!!b.closest('.qpop'),dm=$('#detailModal'),sh=$('#detailSheet');
     if(inQ){const h=find(id);if(h&&h.lastDate===today()){openQuick(id);setTimeout(closeQuick,450)}else openQuick(id)}
     else if(dm.classList.contains('open')){const y=sh.scrollTop;openDetail(id);sh.scrollTop=y}
 }
 /* adıma uzun basınca bir doz geri alınır */
 let lpT=null,lpDone=false,lpX=0,lpY=0;
 document.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('[data-step]');if(!b||b.disabled)return;
+  const b=e.target.closest('[data-step]');if(!b||b.disabled||e.target.closest('[data-stinfo]'))return;
   clearTimeout(lpT);lpDone=false;lpX=e.clientX;lpY=e.clientY;
   lpT=setTimeout(()=>{lpT=null;lpDone=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}stepTap(b,true)},500);
 });
@@ -1758,6 +1772,9 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-step]'))e
 document.addEventListener('click',e=>{
   const t=e.target;
   let b;
+  if(b=t.closest('[data-stinfo]')){
+    const s2=b.closest('[data-step]');if(lpDone){lpDone=false;return}
+    noteOpen=noteOpen===b.dataset.stinfo?null:b.dataset.stinfo;stepRedraw(s2,s2.dataset.step.split('|')[0]);return}
   if(b=t.closest('[data-step]')){
     if(lpDone){lpDone=false;return}
     stepTap(b,false);return}

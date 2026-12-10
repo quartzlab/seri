@@ -29,7 +29,13 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); `main`'e göndermek yeterli (~15–30 dk).
   `FIREBASE_SA` tanımlı değilse yüklenmez; o zaman metni Murat'a ver (konsol mobilde rahat düzenlenmiyor).
 - Tasarım: iOS stili (açık/koyu tema CSS değişkenleriyle, `--acc` vurgu rengi, sistem renkleri `COLORS`).
-  Ses ve konfeti/patlama efekti yok (bilerek kaldırıldı). Emoji kullanıcının klavyesinden, 1–3 adet.
+  Ses ve konfeti/patlama efekti yok (bilerek kaldırıldı). Emoji kullanıcının klavyesinden, 1–3 adet
+  (web, iOS'ta emoji klavyesini doğrudan açamaz).
+  - Ekleme/düzenleme ekranı: tek kartta simge (kalem rozetli, `#emoInp` üstünde görünmez) + ad + sağ uçta renk düğmesi
+    `#cBtn` (ana ekrandaki dolu işaret düğmesinin aynısı, kalem rozetli). Dokununca "İşaret rengi" menüsü `#cPop`
+    (`cPop(açık)`); renk seçince ya da dışarı dokununca kapanır. Ayrı "Renk" bölümü yok.
+  - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
+    bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
 
 ## Oyun mantığı
 - Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün.
@@ -49,6 +55,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.
 - Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
+  Grup kurarken arkadaşlar seçilebilir (`drawInv`, `addSel.inv`); kurulunca onlara davet gider (`sendInvites`).
 
 ## Veri ve Firebase (proje: `seri-79cae`, ücretsiz Spark planı)
 - Yerel: `localStorage['seri-v1']` (durum `S`), grup önbelleği `seri-gcache`.

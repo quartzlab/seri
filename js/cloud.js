@@ -96,7 +96,7 @@ function groupView(gid){
   let streak;
   if(shared) streak=(g.doc.lastDate===t||g.doc.lastDate===y)?(g.doc.streak||0):0;
   else streak=(my.lastDate===t||my.lastDate===y)?(my.streak||0):0;
-  const src=shared?g.doc:my;
+  const src0=shared?g.doc:my,src={...src0};stageUp(src);
   return {
     id:gid,group:true,shared,name:g.doc.name,emoji:g.doc.emoji,color:g.doc.color,created:g.doc.created,
     stageIdx:src.stageIdx||0,progress:src.progress||0,mastered:!!src.mastered,
@@ -159,9 +159,10 @@ async function checkGroup(gid,el){
   const upd={lastDate:t,streak,best:Math.max(my.best||0,streak),total:(my.total||0)+1,history:[...(my.history||[]),t].slice(-370),seen:fb.serverTimestamp()};
   let gain,stageDone=false,st;
   if(solo){
-    let si=my.stageIdx||0,pr=(my.progress||0)+1;st=STAGES[si];gain=10+5*si;
-    if(pr>=st.days){stageDone=true;gain+=st.bonus;if(si>=3){upd.mastered=true;pr=st.days}else{si++;pr=0}}
-    upd.stageIdx=si;upd.progress=pr;
+    const o={stageIdx:my.stageIdx||0,progress:(my.progress||0)+1};st=STAGES[o.stageIdx];gain=10+5*o.stageIdx;
+    const ups=stageUp(o);stageDone=ups.length>0;ups.forEach(i=>gain+=STAGES[i].bonus);
+    if(o.mastered)upd.mastered=true;
+    upd.stageIdx=o.stageIdx;upd.progress=o.progress;
   }else gain=10+5*(g.doc.stageIdx||0);
   /* geri alma için işaretlemeden önceki hal (yalnızca bu cihazda, bugün için) */
   (S.gundo||(S.gundo={}))[gid]={date:t,xp:S.xp,level:S.level,snap:Object.fromEntries(GU_KEYS.map(k=>[k,my[k]===undefined?null:my[k]]))};
@@ -189,9 +190,9 @@ function deriveGUndo(g,my){
   let gain=10+5*(g.doc.stageIdx||0);
   if(solo){
     let si=my.stageIdx||0,pr=my.progress||0;
-    if(my.mastered){snap.mastered=null;si=3;pr=STAGES[3].days-1;gain=10+5*si+STAGES[si].bonus}
+    if(my.mastered){snap.mastered=null;si=3;pr=sLen(3)-1;gain=10+5*si+STAGES[si].bonus}
     else if(pr>0){pr--;gain=10+5*si}
-    else if(si>0){si--;pr=STAGES[si].days-1;gain=10+5*si+STAGES[si].bonus}
+    else if(si>0){si--;pr=sLen(si)-1;gain=10+5*si+STAGES[si].bonus}
     snap.stageIdx=si;snap.progress=pr;
   }
   return {snap,gain};
@@ -220,9 +221,9 @@ async function advanceShared(gid){
     const cont=d.lastDate===y;
     let si=d.stageIdx||0,pr=(cont?(d.progress||0):0)+1;
     const streak=cont?(d.streak||0)+1:1;
-    const st=STAGES[si];const upd={lastDate:t,streak,best:Math.max(d.best||0,streak)};
-    if(pr>=st.days){if(si>=3){upd.mastered=true;pr=st.days}else{si++;pr=0}}
-    upd.stageIdx=si;upd.progress=pr;
+    const upd={lastDate:t,streak,best:Math.max(d.best||0,streak)};
+    const o={stageIdx:si,progress:pr};stageUp(o);if(o.mastered)upd.mastered=true;
+    upd.stageIdx=o.stageIdx;upd.progress=o.progress;
     tx.update(gRef(gid),upd);return true;
   });
   if(did)setTimeout(()=>toast('🤝 Herkes bugün tamamladı! Grup serisi +1'),900);

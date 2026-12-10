@@ -95,6 +95,27 @@ test('bölüm tamamlanınca sıradaki açılır', async () => {
   await p.done();
 });
 
+test('bölümler birikimli: önceki günler sayılır, eski kayıtlar taşınır', async () => {
+  // Alev'de 6. gün (toplam 13): bir gün daha → Alev biter (14), Yıldız 7 gün sürer
+  const p = await open({ habits: [H({ stageIdx: 1, progress: 6, streak: 13, lastDate: Y }), H({ name: 'Eski', stageIdx: 1, progress: 10, streak: 17, lastDate: Y })] });
+  // eski ölçüyle Alev'de 10 gün = birikimli 17 → Yıldız'da 3
+  let e = await habit(p, 1);
+  assert.equal(e.stageIdx, 2); assert.equal(e.progress, 3);
+  await p.evaluate(() => openDetail(S.habits[0].id));
+  assert.match(await p.$eval('#detailSheet .cur', x => x.textContent), /^13\/14/);
+  await p.evaluate(() => closeModal('detailModal'));
+  await p.click('[data-check]'); await p.waitForTimeout(900);
+  const h = await habit(p);
+  assert.equal(h.stageIdx, 2); assert.equal(h.progress, 0);
+  await p.evaluate(() => { closeModal('celebModal'); openDetail(S.habits[0].id); });
+  assert.match(await p.$eval('#detailSheet .cur', x => x.textContent), /^14\/21/);
+  // Efsane: 21'den sonra 19 gün
+  await p.evaluate(() => { const h = S.habits[0]; Object.assign(h, { stageIdx: 3, progress: 18, lastDate: addDays(today(), -1) }); save(); closeModal('detailModal'); render(); });
+  await p.click('#main [data-check]'); await p.waitForTimeout(900);
+  assert.equal((await habit(p)).mastered, true);
+  await p.done();
+});
+
 test('gün atlanınca bölüm baştan başlar', async () => {
   const p = await open({ habits: [H({ progress: 4, streak: 4, lastDate: ago(2) })] });
   const h = await habit(p);

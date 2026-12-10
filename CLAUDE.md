@@ -38,8 +38,10 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
 
 ## Oyun mantığı
-- Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün.
-  Bir gün atlanırsa bulunduğun bölüm baştan başlar (`audit()`).
+- Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün, **birikimli** (önceki günler sayılır,
+  Efsane toplam 40 gün). Kayıtta `progress` = bulunulan bölümde geçen gün; bölüm uzunluğu `sLen` (7, 7, 7, 19), ekranda
+  gösterilen `cum(h)` ("12/14"). Bölüm atlama `stageUp(o)` (taşan ilerlemeyi sonraki bölüme aktarır; eski ölçüyle kaydedilmiş
+  kayıtları da düzeltir). Bir gün atlanırsa bulunduğun bölüm baştan başlar (`audit()`; birikimli sayı önceki hedefe döner).
 - **Aralıklı seri**: alışkanlıkta `every` (2–7). Kural: "en geç N günde bir"; erken yapmak sayılır ve süre
   o günden başlar, süre dolarsa seri sıfırlanır. Bölüm yok, "seans" sayılır. Yalnızca kişisel (grup değil),
   sıklık oluşturulurken seçilir, sonradan değişmez. Ana ekranda süresi dolmayanlar "Aralıklı" bölümünde,

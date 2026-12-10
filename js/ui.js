@@ -82,7 +82,7 @@ function memberLine(h,t){
 
 function rowHTML(h,t){
   const c=col(h.color),idx=Math.min(h.stageIdx||0,3),st=STAGES[idx],doneToday=h.lastDate===t;
-  const prog=h.mastered?st.days:(h.progress||0);
+  const prog=cum(h);
   const N=iv(h),D=sch(h),left=N?ivLeft(h,t):0,off=D&&!doneToday&&!isSch(h,t);
   const ico=N||D?IC.rep(c):h.mastered?sym(3,'#FFD60A',14):sym(idx,c);
   const stk=h.streak?`<span class="stk">${ico}${h.streak}</span>`:'';
@@ -208,12 +208,9 @@ function check(id,el){
   h.total=(h.total||0)+1;
   h.history.push(t);h.lastDate=t;h.progress++;
   const st=STAGES[h.stageIdx];
-  let gain=10+5*h.stageIdx,stageDone=false;
-  if(h.progress>=st.days){
-    stageDone=true;gain+=st.bonus;
-    if(h.stageIdx>=STAGES.length-1){h.mastered=true;h.progress=st.days}
-    else{h.stageIdx++;h.progress=0}
-  }
+  let gain=10+5*h.stageIdx;
+  const ups=stageUp(h),stageDone=ups.length>0;
+  ups.forEach(i=>gain+=STAGES[i].bonus);
   const up=addXP(gain);
   fresh=id;save();
   render();
@@ -322,7 +319,7 @@ const shead=(title,right)=>`<div class="grab"></div><div class="shead"><button c
 function stageRows(h,c){
   return STAGES.map((s,i)=>{
     const done=h.mastered||i<h.stageIdx,cur=!h.mastered&&i===h.stageIdx,on=done||cur;
-    const right=done?IC.okc:cur?`<span class="cur">${h.progress||0}/${s.days}<span class="mini"><i style="width:${Math.round((h.progress||0)/s.days*100)}%;background:${c}"></i></span></span>`:IC.lock;
+    const right=done?IC.okc:cur?`<span class="cur">${cum(h)}/${s.days}<span class="mini"><i style="width:${Math.round(cum(h)/s.days*100)}%;background:${c}"></i></span></span>`:IC.lock;
     return `<div class="st ${on?'':'lock'}"><span class="sym" style="background:${on?c+'33':'var(--fill2)'}">${sym(i,on?c:'var(--sec)',17)}</span><span class="t">${cur?`<b style="font-weight:600">${s.name}</b>`:s.name}<small>${s.days} gün üst üste${cur?' · şu an buradasın':''}</small></span>${right}</div>`;
   }).join('');
 }
@@ -368,7 +365,7 @@ function openDetail(id){
 function openGroupDetail(gid){
   const h=groupView(gid);if(!h)return;
   const t=today(),c=col(h.color),idx=Math.min(h.stageIdx,3),st=STAGES[idx];
-  const prog=h.mastered?st.days:h.progress,ents=Object.entries(h.members);
+  const prog=cum(h),ents=Object.entries(h.members);
   const doneN=ents.filter(([,m])=>m.lastDate===t).length,waitN=ents.length-doneN;
   const C=2*Math.PI*30;
   const ps=h.shared?(h.mastered?'Tüm bölümleri birlikte bitirdiniz.':waitN?`Gün, herkes tamamlayınca sayılır. ${waitN} kişi kaldı.`:'Bugün herkes tamamladı, gün sayıldı.')
@@ -386,7 +383,7 @@ function openGroupDetail(gid){
     const score=m=>(m.mastered?4:(m.stageIdx||0))*100+(m.progress||0);
     rows=ents.sort((a,b)=>score(b[1])-score(a[1])||((b[1].streak||0)-(a[1].streak||0))).map(([u,m],i)=>{
       const s=STAGES[Math.min(m.stageIdx||0,3)];
-      const where=m.mastered?'Efsane tamam':`${s.name} ${m.progress||0}/${s.days} · ${m.streak||0} gün seri`;
+      const where=m.mastered?'Efsane tamam':`${s.name} ${cum(m)}/${s.days} · ${m.streak||0} gün seri`;
       return `<div class="mrow"><span class="rk">${i+1}</span><span class="av2" style="background:${nickColor(m.nick)}">${esc(initial(m.nick))}</span><span class="t">${esc(m.nick)}${u===me?' <span style="color:var(--sec)">(sen)</span>':''}<small>${where}</small></span>${right(u,m)}</div>`;
     }).join('');
   }
@@ -419,7 +416,7 @@ function celebrate(h,st){
   let body;
   if(h.mastered){
     body=`<div class="big" style="background:#FFD60A">${sym(3,'#000',60)}</div><div class="eye" style="color:#C9A400">Tüm bölümler tamam</div><h2>Efsane</h2>
-      <p>${esc(h.emoji)} ${esc(h.name)}: 7, 14, 21 ve 40 günlük bölümlerin hepsini ${h.shared?'birlikte bitirdiniz':'bitirdin'}.</p>`;
+      <p>${esc(h.emoji)} ${esc(h.name)}: 40 gün üst üste ${h.shared?'birlikte yaptınız':'yaptın'}, bütün bölümler tamam.</p>`;
   }else{
     const nx=STAGES[h.stageIdx];
     body=`<div class="big" style="background:${c}">${sym(h.stageIdx,ink(c),60)}</div><div class="eye" style="color:${c}">Yeni bölüm açıldı</div><h2>${nx.name}</h2>

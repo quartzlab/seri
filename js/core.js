@@ -5,6 +5,20 @@ const STAGES=[
   {days:21,name:'Yıldız',  icon:'⭐',bonus:160,color:'#38bdf8'},
   {days:40,name:'Efsane',  icon:'👑',bonus:400,color:'#a78bfa'},
 ];
+/* Bölümler birikimli: hedefler toplam gün (7, 14, 21, 40). Kayıtta progress = bulunulan bölümde geçen gün,
+   bölümün kendi uzunluğu sLen (7, 7, 7, 19). Ekranda gösterilen birikimli sayı cum(). */
+const sBase=i=>i>0?STAGES[Math.min(i,3)-1].days:0;
+const sLen=i=>STAGES[Math.min(i,3)].days-sBase(i);
+const cum=h=>h.mastered?STAGES[3].days:Math.min(sBase(h.stageIdx||0)+(h.progress||0),STAGES[Math.min(h.stageIdx||0,3)].days);
+/* bölüm uzunluğunu aşan ilerlemeyi sonraki bölümlere taşır; atlanan bölümlerin dizinlerini döndürür */
+function stageUp(o){
+  const done=[];
+  while(!o.mastered&&(o.progress||0)>=sLen(o.stageIdx||0)){
+    const si=o.stageIdx||0;done.push(si);
+    if(si>=3){o.mastered=true;o.progress=sLen(3)}else{o.progress-=sLen(si);o.stageIdx=si+1}
+  }
+  return done;
+}
 const EMOJIS=['🏃','💧','📚','🧘','🥗','💪','😴','✍️','🎸','🧹','🚭','📵','🙏','🌱','🧠','🦷','🚶','🍎','🎨','🗣️','💰','☀️','🧊','📝'];
 const COLORS=['#FF9F0A','#FFD60A','#30D158','#0A84FF','#BF5AF2','#FF375F'];
 const CNAMES=['Turuncu','Sarı','Yeşil','Mavi','Mor','Pembe'];
@@ -84,6 +98,7 @@ function audit(){
   const y=addDays(today(),-1);const broken=[];
   if(S.gundo)Object.keys(S.gundo).forEach(k=>{if(S.gundo[k].date!==today())delete S.gundo[k]});
   S.habits.forEach(h=>{
+    if(!per(h)&&stageUp(h).length)save();
     if(per(h)){
       if(h.streak>0&&ivDue(h)<today()){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
       if(h.undo&&h.undo.date!==today())delete h.undo;

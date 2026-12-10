@@ -8,7 +8,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Tasarım değişikliklerinde önce görsel/taslak göster, onay sonrası uygula. "İstişare edelim" derse kod yazma.
 - Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
   `gh api 'repos/quartzlab/seri/actions/runs?per_page=1&event=dynamic'` ile kontrol et
-  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı 5 dakikada bir ayrıca çalışır).
+  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı her dakika ayrıca çalışır).
 - Göndermeden önce mümkünse Playwright ile yerel test yap (Firebase ağ istekleri engellenmiş halde sayfa açılır,
   `S`, `render()`, `openAdd()` gibi global fonksiyonlarla durum kurulabilir).
 
@@ -35,9 +35,11 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Yalnızca seçili günlerde işaretlenir; seçili bir gün yapılmadan geçerse seri sıfırlanır, diğer günler etkilemez.
   Seçili olmayan günlerde "Aralıklı" bölümünde, işaret düğmesi gizli. Yine kişisel, oluşturulurken seçilir, seans sayılır.
   Yardımcılar: `sch`, `per` (aralıklı ya da belirli gün), `isSch`, `schNext`, `freqTxt`, `daysTxt`.
-- **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n}]), bugün yapılanlar `sd` ({date,done:[id]}).
-  Gün, bütün adımlar bitince `check()` ile sayılır; biten günde adım kaldırılırsa `undo` anlık görüntüsüne dönülür.
-  Ana ekranda parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`). Yardımcılar: `steps`, `stepDone`, `toggleStep`.
+- **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n,k?,t?}]: `k` günde kaç kez (1–6), `t` doz saatleri,
+  `''` = saatsiz). Bugünkü doz sayıları `sd` ({date,c:{adımId:sayı}}; eski `sd.done` dizisi de okunur).
+  Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
+  Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`). Adım ayarı `#stepModal`
+  (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.
 - Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
 
@@ -71,6 +73,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Alışkanlık başına hatırlatma: detayda "Hatırlatma" kartı (`rtCard`). Kişiselde `h.rt`, grupta `S.grt[gid]`
   (`''` = kapalı, `users/{uid}.grt` ile cihazlar arası). Saati olanlar o saatte tek başına bildirilir
   (`sent.r_<id>`), toplu ve sabah hatırlatmasına girmez. Bildirimler kapalıysa `ensureNotif()` izni ister.
+- Adım dozları: `notifItems` saatli adımları `st` ([{id,n,k,t,c}]) ve `sdd` (sayıların günü) ile gönderir. Gönderici saati
+  geçmiş, yapılmamış en son dozu bildirir; `sent.s_<id>_<adım>` = "gün doz saat".
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

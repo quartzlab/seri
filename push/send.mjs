@@ -87,6 +87,19 @@ export async function main(database, sender) {
         upd['sent.r_' + i.id] = key;
       }
     }
+    // adım dozları: saati gelmiş, işaretlenmemiş en son doz bildirilir (adım başına gün içinde doz başına bir kez)
+    for (const i of pending.filter(i => i.st && i.id)) {
+      for (const x of i.st) {
+        const c = i.sdd === day ? (x.c || 0) : 0, k = x.k || 1;
+        let j = -1;
+        for (let q = 0; q < k; q++) if ((x.t || [])[q] && hm >= x.t[q]) j = q;
+        if (j < c) continue;
+        const key = `${day} ${j} ${x.t[j]}`, sk = `s_${i.id}_${x.id}`;
+        if (sent[sk] === key) continue;
+        out.push({ title: `${i.n} · ${x.n}`, body: k > 1 ? `${j + 1}. doz zamanı (${x.t[j]}). Bugün ${c}/${k}.` : `Zamanı geldi (${x.t[j]}).`, tag: sk });
+        upd['sent.' + sk] = key;
+      }
+    }
     console.log(`abone ${uid.slice(0, 4)}…: saat ${hm} (${u.tz}), hatırlatma ${u.remind === false ? 'kapalı' : u.time}, bekleyen ${pending.length}/${items.length}, son gönderim ${sent.remind || '-'}`);
 
     // gün + saat birlikte tutulur: kullanıcı saati değiştirirse aynı gün yeni saatte yine gönderilir

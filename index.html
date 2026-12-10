@@ -118,6 +118,15 @@ button.rmain:active{background:var(--fill2)}
 .stp .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--c);flex:none;display:grid;place-items:center;transition:background .2s}
 .stp .ck.on{background:var(--c)}
 .stp .ck.on::after{content:"";width:6px;height:11px;border:solid var(--k,#fff);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.stp .t2{flex:1;min-width:0;padding:10px 0;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center}
+.stp .t2 .sn{grid-column:1}.stp .t2 small{grid-column:1;font-size:13px;color:var(--sec);margin-top:2px}
+.stp .t2 .chev{grid-column:2;grid-row:1/3;color:var(--ter);font-size:22px;padding-left:8px}
+.stp .mk{flex:none;min-width:24px;display:grid;place-items:center}
+.stp.w .mk{width:42px;justify-items:start}
+.cnt{min-width:42px;height:26px;border-radius:13px;border:2px solid var(--c);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--c);padding:0 6px;font-variant-numeric:tabular-nums}
+.stp .sn2{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 0}
+.stp .sn2 small{font-size:13px;color:var(--sec);margin-top:1px}
+#stTimes:empty{display:none}
 .stp .sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stp.done .sn{color:var(--sec);text-decoration:line-through}
 .stp:disabled{opacity:.5;cursor:default}
@@ -340,7 +349,7 @@ button.chk:active span{transform:scale(.82)}
       <input class="tf" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
     </div>
     <div id="stepsBox"><span class="lbl">Adımlar · isteğe bağlı</span><div class="card" id="stepList"></div>
-      <p class="foot">Her adım ayrı işaretlenir; gün, hepsi bitince sayılır.</p></div>
+      <p class="foot">Her adım ayrı işaretlenir; gün, hepsi bitince sayılır. Adıma dokunarak günde kaç kez yapılacağını ve saatlerini ayarla.</p></div>
     <div id="groupOpts" hidden>
       <span class="lbl">Seri türü</span>
       <div class="card" id="modeSel">
@@ -355,6 +364,20 @@ button.chk:active span{transform:scale(.82)}
       <div class="card"><div class="irow"><span>Ne sıklıkla?</span><span class="step"><button type="button" data-every="-1" aria-label="Daha sık">−</button><output id="everyOut">Her gün</output><button type="button" data-every="1" aria-label="Daha seyrek">+</button></span></div>
       <span class="wlbl">Haftanın günleri</span><div class="wdays" id="wDays"></div></div></div>
     <p class="foot" id="stagesInfo">Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.</p>
+  </div>
+</div>
+
+<div class="modal" id="stepModal">
+  <div class="sheet" role="dialog" aria-labelledby="stTitle">
+    <div class="grab"></div>
+    <div class="shead"><button class="gbtn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3 id="stTitle">Adım</h3><button class="cap tint" id="stSave">Bitti</button></div>
+    <div class="card"><label class="irow"><span>Ad</span><input id="stName" maxlength="40" placeholder="ör. Vitamin D" autocomplete="off"></label></div>
+    <span class="lbl">Sıklık</span>
+    <div class="card"><div class="irow"><span>Günde kaç kez?</span><span class="step"><button type="button" data-stk="-1" aria-label="Azalt">−</button><output id="stOut">1 kez</output><button type="button" data-stk="1" aria-label="Artır">+</button></span></div></div>
+    <span class="lbl">Hatırlatma saatleri · isteğe bağlı</span>
+    <div class="card" id="stTimes"></div>
+    <p class="foot">Saati olan doz, o saatte işaretlenmemişse bildirim gönderilir (bildirimler açıksa). Saati boş bırakılan doz hatırlatılmaz. Bildirimler birkaç dakika gecikebilir; Seri tıbbi bir hatırlatıcının yerini tutmaz.</p>
+    <div class="card" style="margin-top:24px" id="stDel"><button class="act red" type="button">Adımı sil</button></div>
   </div>
 </div>
 
@@ -488,6 +511,8 @@ function notifItems(){
     else if(iv(h)){i.k='i';i.f=h.streak>0?ivDue(h):nx}
     else{i.k='d';i.f=nx}
     const rt=rtGet(h.id,h.group);if(rt)i.rt=rt;
+    const ST=steps(h);
+    if(ST&&ST.some(x=>(x.t||[]).some(Boolean))){const cn=stepCnt(h);i.st=ST.filter(x=>(x.t||[]).some(Boolean)).map(x=>({id:x.id,n:x.n,k:stK(x),t:x.t,c:cn[x.id]||0}));i.sdd=h.sd?h.sd.date:null}
     return i;
   });
 }
@@ -1368,12 +1393,12 @@ function rowHTML(h,t){
   const N=iv(h),D=sch(h),left=N?ivLeft(h,t):0,off=D&&!doneToday&&!isSch(h,t);
   const ico=N||D?IC.rep(c):h.mastered?sym(3,'#FFD60A',14):sym(idx,c);
   const stk=h.streak?`<span class="stk">${ico}${h.streak}</span>`:'';
-  const ST=steps(h),sdn=ST?stepDone(h):null;
-  const ring=ST?stepRing(ST.length,sdn.length,c):!N&&!D&&!h.mastered&&prog?(()=>{const C=2*Math.PI*17.5;return `<svg class="pr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="2.5"/><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 19 19)"/></svg>`})():'';
+  const ST=steps(h),sdn=ST?stepDoneN(h):0,stt=ST?stepTot(h):0;
+  const ring=ST?stepRing(stt,sdn,c):!N&&!D&&!h.mastered&&prog?(()=>{const C=2*Math.PI*17.5;return `<svg class="pr" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="2.5"/><circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 19 19)"/></svg>`})():'';
   let chk;
   const cs=`style="--c:${c};--k:${ink(c)}"`;
   if(h.mastered||off)chk=`<span class="chk"></span>`;
-  else if(ST)chk=`<button class="chk ${doneToday?'on':''}" ${cs} data-steps="${h.id}" aria-label="${esc(h.name)}: adımlar ${sdn.length}/${ST.length}">${doneToday?'':ring}<span>${IC.ck}</span></button>`;
+  else if(ST)chk=`<button class="chk ${doneToday?'on':''}" ${cs} data-steps="${h.id}" aria-label="${esc(h.name)}: adımlar ${sdn}/${stt}">${doneToday?'':ring}<span>${IC.ck}</span></button>`;
   else if(doneToday){
     const can=h.group?canGUndo(h.id):h.undo;
     chk=`<button class="chk on" ${cs} ${can?`${h.group?'data-gundo':'data-undo'}="${h.id}" aria-label="${esc(h.name)}: tamamlandı, geri al"`:`disabled aria-label="${esc(h.name)}: bugün tamamlandı"`}><span>${IC.ck}</span></button>`;
@@ -1383,34 +1408,71 @@ function rowHTML(h,t){
 
 /* ---------- adımlar ---------- */
 const steps=h=>!h.group&&h.steps&&h.steps.length?h.steps:null;
-function stepDone(h){const t=today(),st=steps(h)||[];return h.sd&&h.sd.date===t?h.sd.done.filter(x=>st.some(s=>s.id===x)):[]}
+const stK=x=>Math.min(6,Math.max(1,x.k||1));
+/* bugünkü doz sayıları {adımId: sayı}; eski kayıt (sd.done) her adımı tamam sayar */
+function stepCnt(h){
+  const t=today(),st=steps(h)||[],o={};
+  if(!h.sd||h.sd.date!==t)return o;
+  for(const x of st){const v=h.sd.c?h.sd.c[x.id]:(h.sd.done||[]).includes(x.id)?stK(x):0;if(v)o[x.id]=Math.min(v,stK(x))}
+  return o;
+}
+const stepTot=h=>(steps(h)||[]).reduce((a,x)=>a+stK(x),0);
+const stepDoneN=h=>Object.values(stepCnt(h)).reduce((a,v)=>a+v,0);
 function stepRing(n,k,c){
   const C=2*Math.PI*17.5,g=n>8?2.5:n>1?4:0,seg=C/n-g;
   return `<svg class="pr" viewBox="0 0 38 38" aria-hidden="true">${[...Array(n)].map((_,i)=>`<circle cx="19" cy="19" r="17.5" fill="none" stroke="${c}" ${i<k?'':'stroke-opacity=".22"'} stroke-width="2.5" ${g?'stroke-linecap="round"':''} stroke-dasharray="${seg.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-(i*C/n)-g/2).toFixed(2)}" transform="rotate(-90 19 19)"/>`).join('')}</svg>`;
 }
 function stepCan(h){const t=today();return !!steps(h)&&!h.mastered&&!(sch(h)&&!isSch(h,t))}
 function stepRows(h){
-  const c=col(h.color),dn=stepDone(h),can=stepCan(h);
-  return h.steps.map(x=>{const on=dn.includes(x.id);return `<button class="stp ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-pressed="${on}"><span class="ck ${on?'on':''}"></span><span class="sn">${esc(x.n)}</span></button>`}).join('');
+  const c=col(h.color),cn=stepCnt(h),can=stepCan(h),w=h.steps.some(x=>stK(x)>1)?' w':'';
+  return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=(x.t||[])[v];
+    const mark=on||k===1?`<span class="ck ${on?'on':''}"></span>`:`<span class="cnt">${v}/${k}</span>`;
+    const sub=!on&&nt?`<small>${k>1?'Sonraki ':''}${nt}</small>`:'';
+    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}</span>${sub}</span></button>`}).join('');
 }
 function toggleStep(id,sid){
   let h=find(id);const t=today();
   if(!h||!stepCan(h))return;
-  const dn=stepDone(h);
-  if(dn.includes(sid)){
-    const rest=dn.filter(x=>x!==sid);
+  const x=h.steps.find(z=>z.id===sid);if(!x)return;
+  const c={...stepCnt(h)},k=stK(x),v=c[sid]||0;
+  if(v>=k){
+    c[sid]=k-1;
     if(h.lastDate===t){
       if(!h.undo||h.undo.date!==t){toast('Bugün artık geri alınamıyor');return}
       const prev=JSON.parse(h.undo.snap);S.xp=h.undo.xp;S.level=h.undo.level;
       S.habits[S.habits.indexOf(h)]=prev;h=prev;
     }
-    h.sd={date:t,done:rest};save();render();
+    h.sd={date:t,c};save();render();
   }else{
-    h.sd={date:t,done:[...dn,sid]};
-    if(h.sd.done.length>=h.steps.length&&h.lastDate!==t)check(id);
+    c[sid]=v+1;h.sd={date:t,c};
+    if(stepDoneN(h)>=stepTot(h)&&h.lastDate!==t)check(id);
     else{save();render()}
   }
 }
+/* adım ayarı (ekleme/düzenleme ekranından) */
+let stEd=null;
+function openStep(i){
+  const x=i==null?{id:uid(),n:'',k:1,t:[]}:{...addSel.steps[i],t:[...(addSel.steps[i].t||[])]};
+  stEd={i,x};drawStep();openModal('stepModal');
+  if(i==null)setTimeout(()=>$('#stName').focus(),350);
+}
+function drawStep(){
+  const x=stEd.x,k=stK(x);
+  $('#stName').value=x.n;$('#stOut').textContent=k+' kez';
+  $('[data-stk="-1"]').disabled=k<=1;$('[data-stk="1"]').disabled=k>=6;
+  $('#stTimes').innerHTML=[...Array(k)].map((_,j)=>`<label class="irow"><span>${k>1?`${j+1}. doz`:'Saat'}</span><input type="time" data-stt="${j}" value="${(x.t||[])[j]||''}"></label>`).join('');
+  $('#stDel').hidden=stEd.i==null;
+}
+function syncStep(){stEd.x.n=$('#stName').value;stEd.x.t=[...document.querySelectorAll('[data-stt]')].map(e=>e.value||'')}
+function saveStep(){
+  syncStep();const x=stEd.x;x.n=x.n.trim().slice(0,40);
+  if(!x.n){shake('#stName');return}
+  const k=stK(x),t=x.t.slice(0,k);
+  const y={id:x.id,n:x.n};if(k>1)y.k=k;if(t.some(Boolean))y.t=t;
+  if(stEd.i==null)addSel.steps.push(y);else addSel.steps[stEd.i]=y;
+  closeModal('stepModal');drawSteps();
+}
+const stSub=x=>{const k=stK(x),t=(x.t||[]).filter(Boolean);return `Günde ${k} · ${t.length?t.join(', '):'saat yok'}`};
 /* ana ekranda adımlar için hızlı liste */
 let quickId=null;
 addEventListener('scroll',()=>{if(quickId)closeQuick()},{passive:true});
@@ -1420,10 +1482,10 @@ function openQuick(id){
   document.querySelectorAll('.qdim,.qrow,.qpop').forEach(e=>e.remove());
   if(!h||!btn){quickId=null;return}
   quickId=id;
-  const row=btn.closest('.row'),r=row.getBoundingClientRect(),dn=stepDone(h);
+  const row=btn.closest('.row'),r=row.getBoundingClientRect();
   const cl=row.cloneNode(true);cl.className='row qrow';cl.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
   const pop=document.createElement('div');pop.className='qpop';
-  pop.innerHTML=`<div class="qhd">Bugün · ${dn.length}/${h.steps.length}</div>${stepRows(h)}`;
+  pop.innerHTML=`<div class="qhd">Bugün · ${stepDoneN(h)}/${stepTot(h)}</div>${stepRows(h)}`;
   const dim=document.createElement('div');dim.className='qdim';
   document.body.append(dim,cl,pop);
   const ph=pop.offsetHeight,below=r.bottom+8+ph<=innerHeight-12;
@@ -1479,7 +1541,7 @@ function addHabit(){
     Object.assign(h,{name,emoji:addSel.emoji,color:addSel.color});
     const st=readSteps();if(st.length)h.steps=st;else{delete h.steps;delete h.sd}
     save();closeModal('addModal');render();toast('Kaydedildi');
-    if(stepCan(h)&&h.lastDate!==today()&&stepDone(h).length>=st.length)check(h.id);
+    if(stepCan(h)&&h.lastDate!==today()&&stepDoneN(h)>=stepTot(h))check(h.id);
     return;
   }
   if(!addSel.emoji){shake('#emoInp');toast('Bir emoji ekle');return}
@@ -1497,12 +1559,12 @@ function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-
 
 /* ---------- pencereler ---------- */
 const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo',every:1,days:[],steps:[]};
-function syncSteps(){document.querySelectorAll('#stepList input').forEach((e,i)=>{if(addSel.steps[i])addSel.steps[i].n=e.value})}
-function readSteps(){syncSteps();return addSel.steps.map(x=>({id:x.id,n:x.n.trim().slice(0,40)})).filter(x=>x.n)}
+function readSteps(){return addSel.steps.filter(x=>x.n)}
 function drawSteps(){
-  $('#stepList').innerHTML=addSel.steps.map((x,i)=>`<div class="stp"><button type="button" class="rm" data-strm="${i}" aria-label="Adımı sil"></button><input value="${esc(x.n)}" maxlength="40" placeholder="Adım adı" autocomplete="off" enterkeyhint="done"></div>`).join('')
+  $('#stepList').innerHTML=addSel.steps.map((x,i)=>`<div class="stp"><button type="button" class="rm" data-strm="${i}" aria-label="${esc(x.n)} adımını sil"></button><button type="button" class="t2" data-sted="${i}"><span class="sn">${esc(x.n)}</span><small>${stSub(x)}</small><span class="chev" aria-hidden="true">›</span></button></div>`).join('')
     +`<button type="button" class="stp add" data-stadd><span class="rm"></span>Adım ekle</button>`;
 }
+
 function openAdd(){
   addSel.editId=null;
   addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
@@ -1589,7 +1651,7 @@ function openDetail(id){
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
     ${per(h)?tiles(h,'Mevcut seri','Bozulan seri','seans'):tiles(h,'Mevcut seri','Bozulan seri')}
-    ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDone(h).length}/${h.steps.length}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır.':'Bugün seçili günlerden biri değil.'}</p>`:''}
+    ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır.':'Bugün seçili günlerden biri değil.'}</p>`:''}
     ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     ${h.mastered?'':rtCard(h.id,false)}
@@ -1683,8 +1745,12 @@ document.addEventListener('click',e=>{
     return}
   if(t.closest('.qdim'))return closeQuick();
   if(b=t.closest('[data-steps]'))return openQuick(b.dataset.steps);
-  if(b=t.closest('[data-stadd]')){syncSteps();addSel.steps.push({id:uid(),n:''});drawSteps();const ins=document.querySelectorAll('#stepList input');ins[ins.length-1].focus();return}
-  if(b=t.closest('[data-strm]')){syncSteps();addSel.steps.splice(+b.dataset.strm,1);drawSteps();return}
+  if(b=t.closest('[data-stadd]'))return openStep(null);
+  if(b=t.closest('[data-sted]'))return openStep(+b.dataset.sted);
+  if(b=t.closest('[data-strm]')){addSel.steps.splice(+b.dataset.strm,1);drawSteps();return}
+  if(b=t.closest('[data-stk]')){syncStep();stEd.x.k=Math.min(6,Math.max(1,stK(stEd.x)+ +b.dataset.stk));drawStep();return}
+  if(t.closest('#stSave'))return saveStep();
+  if(t.closest('#stDel')){addSel.steps.splice(stEd.i,1);closeModal('stepModal');drawSteps();return}
   if(b=t.closest('[data-check]')){if(b.classList.contains('on'))return;b.classList.add('on');const id=b.dataset.check;setTimeout(()=>check(id,b),280);return}
   if(b=t.closest('[data-gcheck]')){
     const id=b.dataset.gcheck;
@@ -1739,6 +1805,7 @@ emo.addEventListener('input',()=>{
 });
 emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hName').focus()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
+$('#stName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveStep()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))});
 
 /* alt pencereyi aşağı sürükleyerek kapat */

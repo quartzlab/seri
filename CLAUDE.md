@@ -36,6 +36,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     (`cPop(açık)`); renk seçince ya da dışarı dokununca kapanır. Ayrı "Renk" bölümü yok.
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
+  - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
+  - Detay: başlığın altında doğrudan bölümler (ya da sıklık); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
+    kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
 ## Oyun mantığı
 - Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün, **birikimli** (önceki günler sayılır,
@@ -53,7 +56,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n,k?,t?,no?}]: `k` günde kaç kez (1–6), `t` doz saatleri, `no` not (ⓘ ile açılır),
   `''` = saatsiz). Bugünkü doz sayıları `sd` ({date,c:{adımId:sayı}}; eski `sd.done` dizisi de okunur).
   Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
-  Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`). Adım ayarı `#stepModal`
+  Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`; satırın sağ kenarına hizalı, geniş ekranda da). Adım ayarı `#stepModal`
   (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.
 - Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).

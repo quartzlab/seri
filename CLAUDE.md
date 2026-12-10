@@ -35,6 +35,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Yalnızca seçili günlerde işaretlenir; seçili bir gün yapılmadan geçerse seri sıfırlanır, diğer günler etkilemez.
   Seçili olmayan günlerde "Aralıklı" bölümünde, işaret düğmesi gizli. Yine kişisel, oluşturulurken seçilir, seans sayılır.
   Yardımcılar: `sch`, `per` (aralıklı ya da belirli gün), `isSch`, `schNext`, `freqTxt`, `daysTxt`.
+- **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n}]), bugün yapılanlar `sd` ({date,done:[id]}).
+  Gün, bütün adımlar bitince `check()` ile sayılır; biten günde adım kaldırılırsa `undo` anlık görüntüsüne dönülür.
+  Ana ekranda parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`). Yardımcılar: `steps`, `stepDone`, `toggleStep`.
 - Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
 
@@ -55,7 +58,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 
 ## Bildirimler
 - Gönderici: `.github/workflows/push.yml` → `push/send.mjs`. **Tetikleyen cron-job.org** (Murat'ın hesabı, "Seri bildirim"):
-  5 dakikada bir GitHub API'ye `workflow_dispatch` POST'u atar (yalnızca bu depoda Actions yazma izni olan
+  her dakika GitHub API'ye `workflow_dispatch` POST'u atar (yalnızca bu depoda Actions yazma izni olan
   ince ayarlı erişim anahtarıyla). GitHub'ın kendi `schedule` tetiği bu depoda hiç çalışmadı; dosyada duruyor ama güvenilmez.
   Bildirimler gelmezse önce cron-job.org'daki çalışma geçmişine ve anahtarın süresine baktır.
   Tek gizli değer: `FIREBASE_SA` (Firebase servis hesabı JSON'u). GitHub gizli değer API'si bulut oturumundan kapalı.

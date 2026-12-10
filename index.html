@@ -59,13 +59,12 @@
       <button data-kind="group">Arkadaşlarla</button>
     </div>
     <div class="card prev">
-      <label class="ico" id="pvIco" for="emoInp" aria-hidden="true"></label>
-      <label class="vh" for="emoInp">Simge (en fazla 3 emoji)</label>
-      <input class="tf emf" id="emoInp" placeholder="Emoji ekle 😀" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
-      <span class="hint">Klavyendeki 😀 tuşuyla en fazla 3 emoji ekleyebilirsin</span>
+      <span class="emw"><span class="ico" id="pvIco" aria-hidden="true"></span><span class="pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></span>
+        <input id="emoInp" aria-label="Simge (en fazla 3 emoji)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></span>
       <label class="vh" for="hName">Alışkanlığın adı</label>
-      <input class="tf" id="hName" maxlength="40" placeholder="ör. 20 dk kitap oku" autocomplete="off">
+      <input class="nm" id="hName" maxlength="40" placeholder="Alışkanlığın adı" autocomplete="off">
     </div>
+    <p class="foot">Simgeye dokunup klavyendeki 😀 tuşuyla en fazla 3 emoji seç.</p>
     <div id="stepsBox"><span class="lbl">Adımlar · isteğe bağlı</span><div class="card" id="stepList"></div>
       <p class="foot">Her adım ayrı işaretlenir; gün, hepsi bitince sayılır. Adıma dokunarak günde kaç kez yapılacağını ve saatlerini ayarla.</p></div>
     <div id="groupOpts" hidden>
@@ -75,6 +74,7 @@
         <button class="opt" data-mode="shared"><span class="t">Ortak seri<small>Gün, ancak herkes yapınca sayılır. Biri kaçırırsa bölüm baştan başlar.</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       </div>
       <div class="card" style="margin-top:12px"><label class="irow"><span>Takma adın</span><input id="gNick" maxlength="20" placeholder="ör. Murat" autocomplete="off"></label></div>
+      <div id="invBox"></div>
     </div>
     <span class="lbl">Renk</span>
     <div class="card cols" id="cGrid"></div>

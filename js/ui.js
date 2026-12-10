@@ -251,7 +251,7 @@ function addHabit(){
   save();closeModal('addModal');render();
   toast(days?`${addSel.emoji} Seri başladı: ${daysTxt(days)}`:every?`${addSel.emoji} Seri başladı: ${everyTxt(every)}`:`${addSel.emoji} Macera başladı! İlk hedef: 7 gün`);
 }
-function shake(sel){const e=$(sel);e.focus();e.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250})}
+function shake(sel){const e=$(sel);e.focus();(e.closest('.emw')||e).animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250})}
 
 /* ---------- pencereler ---------- */
 const addSel={emoji:EMOJIS[0],color:COLORS[0],kind:'solo',mode:'solo',every:1,days:[],steps:[]};
@@ -264,7 +264,7 @@ function drawSteps(){
 function openAdd(){
   addSel.editId=null;
   addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
-  addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];
+  addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];addSel.inv=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
   drawPickers();drawKind();
@@ -286,12 +286,13 @@ function drawPickers(){
   drawPreview();
 }
 function drawPreview(){
-  const p=$('#pvIco');p.innerHTML=addSel.emoji?emoHTML(addSel.emoji):'';p.style.background=addSel.color+'33';
+  const p=$('#pvIco');p.innerHTML=emoHTML(addSel.emoji||'🙂');p.classList.toggle('ph',!addSel.emoji);p.style.background=addSel.color+'33';
 }
 function drawKind(){
   document.querySelectorAll('#kindSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.kind===addSel.kind));
   document.querySelectorAll('#modeSel button').forEach(b=>b.classList.toggle('sel',b.dataset.mode===addSel.mode));
   $('#groupOpts').hidden=addSel.kind!=='group';
+  if(addSel.kind==='group')drawInv();
   $('#stepsBox').hidden=addSel.kind==='group';drawSteps();
   /* sıklık yalnızca yeni kişisel alışkanlıkta seçilir; sonradan değişmez */
   const n=addSel.every||1;

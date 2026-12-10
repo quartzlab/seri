@@ -239,8 +239,10 @@ async function createGroup(){
     await fb.setDoc(gRef(gid),{name,emoji:addSel.emoji,color:addSel.color,mode:addSel.mode,createdBy:me,created:t,stageIdx:0,progress:0,lastDate:null,streak:0,best:0,breaks:0,mastered:false,seen:fb.serverTimestamp()});
     await fb.setDoc(mRef(gid),newMember(nick,t));
     S.nick=nick;unGone('g:'+gid);S.groups.push(gid);save();watch(gid);
+    const inv=[...(addSel.inv||[])];addSel.inv=[];
     closeModal('addModal');
     showShare(gid,name,addSel.emoji);
+    if(inv.length)sendInvites(gid,inv,name,addSel.emoji,addSel.color);
   }catch(e){console.error(e);toast('Grup kurulamadı: '+(e.code||'bağlantı hatası'))}
   finally{btn.disabled=false;setAddBtn()}
 }

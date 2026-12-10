@@ -147,3 +147,25 @@ test('detay ve düzenleme ekranları açılır', async () => {
   assert.equal(await p.inputValue('#stName'), 'Bir');
   await p.done();
 });
+
+test('grup kurarken seçilen arkadaşlara davet gider', async () => {
+  const p = await open({ habits: [], username: 'murat', friends: { u2: 'ayse', u3: 'can' } });
+  await p.evaluate(() => {
+    window.W = [];
+    fb = { doc: (_db, ...a) => a.join('/'), collection: (_db, ...a) => a.join('/'), setDoc: async (r, d) => { W.push([r, d]); },
+      serverTimestamp: () => 0, onSnapshot: () => () => {}, getDoc: async () => ({ exists: () => false }), getDocs: async () => ({ docs: [], forEach() {} }) };
+    db = {}; me = 'me'; cloudState = 'ok';
+    openAdd();
+  });
+  await p.click('[data-kind="group"]');
+  assert.equal(await p.$$eval('[data-pinv]', x => x.length), 2);
+  await p.fill('#emoInp', '📘'); await p.fill('#hName', 'Ders'); await p.fill('#gNick', 'Murat');
+  await p.click('[data-pinv="u2"]');
+  await p.click('#addBtn'); await p.waitForTimeout(500);
+  const w = await p.evaluate(() => W.map(([r, d]) => [r, d.type || null, d.gname || null]));
+  const inv = w.filter(x => x[0].startsWith('inbox/'));
+  assert.equal(inv.length, 1);
+  assert.match(inv[0][0], /^inbox\/u2\/items\/g_.+_me$/);
+  assert.deepEqual(inv[0].slice(1), ['group', 'Ders']);
+  await p.done();
+});

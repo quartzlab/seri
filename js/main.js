@@ -59,6 +59,8 @@ document.addEventListener('click',e=>{
   }
 });
 $('#addBtn').onclick=addHabit;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pinv]');if(!b)return;const u=b.dataset.pinv,i=addSel.inv.indexOf(u);
+  if(i<0)addSel.inv.push(u);else addSel.inv.splice(i,1);b.setAttribute('aria-pressed',i<0)});
 /* simge: kullanıcı kendi klavyesinden 1–3 emoji yazar */
 const emo=$('#emoInp');
 emo.addEventListener('input',()=>{

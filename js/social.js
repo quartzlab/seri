@@ -69,6 +69,21 @@ function friendsHTML(){
 function drawFriends(){const c=$('#frCard');if(!c||document.activeElement&&document.activeElement.id==='fName')return;c.innerHTML=friendsHTML();bindFriends()}
 function bindFriends(){const a=$('#fAdd');if(!a)return;a.onclick=addFriend;$('#fName').onkeydown=e=>{if(e.key==='Enter')addFriend()}}
 /* grup ekranı: arkadaşlara uygulama içinden davet */
+/* grup kurarken arkadaşlara doğrudan davet (gelen kutusuna istek) */
+function drawInv(){
+  const fr=Object.entries(S.friends||{}).sort((a,b)=>a[1].localeCompare(b[1],'tr'));
+  addSel.inv=(addSel.inv||[]).filter(u=>S.friends[u]);
+  $('#invBox').innerHTML=!S.username||!fr.length?'':`<span class="lbl">Arkadaşlarını davet et</span><div class="card">${fr.map(([u,n])=>{const on=addSel.inv.includes(u);
+    return `<button type="button" class="frow" data-pinv="${esc(u)}" aria-pressed="${on}"><span class="av2" style="background:${nickColor(n)}">${esc(initial(n))}</span><span class="n">@${esc(n)}</span><span class="ck2"></span></button>`}).join('')}</div>
+    <p class="foot">Seçtiklerine grup kurulunca davet gider; kabul ederlerse katılırlar.</p>`;
+}
+async function sendInvites(gid,list,name,emoji,color){
+  const r=await Promise.allSettled(list.map(u=>send(u,'g_'+gid+'_'+me,{type:'group',gid,gname:name,gemoji:emoji,gcolor:color})));
+  const ok=r.filter(x=>x.status==='fulfilled').length;
+  r.forEach(x=>{if(x.status==='rejected')console.error(x.reason)});
+  if(ok)toast(`${ok} arkadaşına davet gönderildi`+(ok<list.length?`, ${list.length-ok} gönderilemedi`:''));
+  else if(list.length)toast('Davetler gönderilemedi');
+}
 function inviteHTML(gid,h){
   if(!S.username)return `<span class="lbl">Arkadaşlarını davet et</span><div class="card"><button class="act" data-acct>Hesap oluştur, arkadaşlarını uygulamadan davet et</button></div>`;
   const fr=Object.entries(S.friends).sort((a,b)=>a[1].localeCompare(b[1],'tr'));

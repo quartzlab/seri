@@ -140,9 +140,9 @@ button.chk:active span{transform:scale(.82)}
 .empty .pbtn{margin-top:26px;padding:0 36px}
 
 /* alt pencereler */
-.modal{position:fixed;inset:0;background:var(--dim);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal{position:fixed;inset:0;background:var(--dim);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .modal.open{display:flex;animation:fade .25s}
-@keyframes fade{from{background:transparent}}
+@keyframes fade{from{background:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
 .sheet{background:var(--sheet);width:100%;max-width:560px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;border-radius:36px 36px 0 0;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:up .45s var(--ease);position:relative}
 @keyframes up{from{transform:translateY(100%)}}
 .grab{width:36px;height:5px;border-radius:3px;background:var(--ter);margin:6px auto 0}

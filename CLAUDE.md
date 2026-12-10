@@ -34,6 +34,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Ekleme/düzenleme ekranı: tek kartta simge (kalem rozetli, `#emoInp` üstünde görünmez) + ad + sağ uçta renk düğmesi
     `#cBtn` (ana ekrandaki dolu işaret düğmesinin aynısı, kalem rozetli). Dokununca "İşaret rengi" menüsü `#cPop`
     (`cPop(açık)`); renk seçince ya da dışarı dokununca kapanır. Ayrı "Renk" bölümü yok.
+    Simge ipucu ("Simgeye dokunup…", `#emoHint.ehint`) gizli; `#emoInp` odaklanınca yavaşça belirir, odak gidince kaybolur.
+    (`.hint` adı hesap ekranında başka iş için kullanılıyor; çakıştırma.)
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.

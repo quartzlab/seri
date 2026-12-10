@@ -8,9 +8,10 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-stinfo]')){
     const s2=b.closest('[data-step]');if(lpDone){lpDone=false;return}
     noteOpen=noteOpen===b.dataset.stinfo?null:b.dataset.stinfo;stepRedraw(s2,s2.dataset.step.split('|')[0]);return}
-  if(b=t.closest('[data-step]')){
+  if(b=t.closest('[data-step] .mk')){
     if(lpDone){lpDone=false;return}
-    stepTap(b,false);return}
+    stepTap(b.closest('[data-step]'),false);return}
+  if(t.closest('[data-step]'))return;
   if(t.closest('.qdim'))return closeQuick();
   if(b=t.closest('[data-steps]'))return openQuick(b.dataset.steps);
   if(b=t.closest('[data-stadd]'))return openStep(null);

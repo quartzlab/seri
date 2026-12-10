@@ -147,10 +147,12 @@ test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
   const p = await open({ habits: [H({ name: 'İlaçlar', steps, lastDate: Y, streak: 1, progress: 1 })] });
   const cnt = () => p.evaluate(() => stepDoneN(S.habits[0]) + '/' + stepTot(S.habits[0]));
   await p.click('[data-steps]'); await p.waitForTimeout(250);
-  const row = async i => (await p.$$('.qpop [data-step]'))[i];
-  // not ⓘ işaretlemez
+  const row = async i => (await p.$$('.qpop [data-step] .mk'))[i];
+  // not ⓘ ve satırın geri kalanı işaretlemez, yalnızca işaret
   await p.click('.qpop [data-stinfo="a"]'); await p.waitForTimeout(150);
   assert.equal(await cnt(), '0/3');
+  await p.click('.qpop [data-step$="|b"] .sn'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '0/3', 'adın üstüne dokunmak işaretlemez');
   assert.equal(await p.$eval('.qpop .note', e => e.textContent), 'Tok karnına');
   await (await row(0)).click(); await p.waitForTimeout(150);
   await (await row(0)).click(); await p.waitForTimeout(150);
@@ -161,7 +163,7 @@ test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
   // uzun basma: bir doz geri, gün geri alınır
   await p.click('[data-steps]'); await p.waitForTimeout(250);
   const bb = await (await row(0)).boundingBox();
-  await p.mouse.move(bb.x + 40, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(200);
+  await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(200);
   h = await habit(p);
   assert.equal(await cnt(), '2/3'); assert.equal(h.lastDate, Y); assert.equal(h.streak, 1);
   // bildirim özeti saatli adımı taşır

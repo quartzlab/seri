@@ -121,7 +121,7 @@ function stepRows(h){
   return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=(x.t||[])[v];
     const mark=on||k===1?`<span class="ck ${on?'on':''}"></span>`:`<span class="cnt">${v}/${k}</span>`;
     const sub=!on&&nt?`<small>${k>1?'Sonraki ':''}${nt}</small>`:'';
-    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}${x.no?`<span class="inf ${noteOpen===x.id?'on':''}" role="button" tabindex="0" data-stinfo="${x.id}" aria-label="${esc(x.n)}: not" aria-expanded="${noteOpen===x.id}">i</span>`:''}</span>${sub}${x.no&&noteOpen===x.id?`<span class="note">${esc(x.no)}</span>`:''}</span></button>`}).join('');
+    return `<div class="stp${w} ${on?'done':''} ${can?'':'off'}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}"><button type="button" class="mk" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}">${mark}</button><span class="sn2"><span class="sn">${esc(x.n)}${x.no?`<span class="inf ${noteOpen===x.id?'on':''}" role="button" tabindex="0" data-stinfo="${x.id}" aria-label="${esc(x.n)}: not" aria-expanded="${noteOpen===x.id}">i</span>`:''}</span>${sub}${x.no&&noteOpen===x.id?`<span class="note">${esc(x.no)}</span>`:''}</span></div>`}).join('');
 }
 function toggleStep(id,sid,down){
   let h=find(id);const t=today();
@@ -344,7 +344,7 @@ function openDetail(id){
   const c=col(h.color),t=today();
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
-    ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için adımı basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
+    ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için işarete basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
     ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     ${h.mastered?'':rtCard(h.id,false)}
@@ -435,15 +435,16 @@ function stepRedraw(b,id){
     if(inQ){const h=find(id);if(h&&h.lastDate===today()){openQuick(id);setTimeout(closeQuick,450)}else openQuick(id)}
     else if(dm.classList.contains('open')){const y=sh.scrollTop;openDetail(id);sh.scrollTop=y}
 }
-/* adıma uzun basınca bir doz geri alınır */
+/* adımın işaretine uzun basınca bir doz geri alınır */
 let lpT=null,lpDone=false,lpX=0,lpY=0;
 document.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('[data-step]');if(!b||b.disabled||e.target.closest('[data-stinfo]'))return;
+  const m=e.target.closest('[data-step] .mk');if(!m||m.disabled)return;
+  const b=m.closest('[data-step]');
   clearTimeout(lpT);lpDone=false;lpX=e.clientX;lpY=e.clientY;
   lpT=setTimeout(()=>{lpT=null;lpDone=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}stepTap(b,true)},500);
 });
 document.addEventListener('pointermove',e=>{if(lpT&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>10){clearTimeout(lpT);lpT=null}},true);
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(lpT);lpT=null},true));
 document.addEventListener('scroll',()=>{clearTimeout(lpT);lpT=null},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-step]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-step] .mk'))e.preventDefault()});
 

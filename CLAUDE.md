@@ -55,6 +55,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Yardımcılar: `sch`, `per` (aralıklı ya da belirli gün), `isSch`, `schNext`, `freqTxt`, `daysTxt`.
 - **Adımlar**: kişisel alışkanlıkta isteğe bağlı `steps` ([{id,n,k?,t?,no?}]: `k` günde kaç kez (1–6), `t` doz saatleri, `no` not (ⓘ ile açılır),
   `''` = saatsiz). Bugünkü doz sayıları `sd` ({date,c:{adımId:sayı}}; eski `sd.done` dizisi de okunur).
+  Yalnızca satırdaki işarete (`.mk`) dokununca doz sayılır, uzun basınca bir doz geri alınır; satırın geri kalanı işaretlemez.
   Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
   Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`; satırın sağ kenarına hizalı, geniş ekranda da). Adım ayarı `#stepModal`
   (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.

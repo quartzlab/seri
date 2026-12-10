@@ -94,9 +94,11 @@ button.rmain:active{background:var(--fill2)}
 .stp .t2{flex:1;min-width:0;padding:10px 0;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center}
 .stp .t2 .sn{grid-column:1}.stp .t2 small{grid-column:1;font-size:13px;color:var(--sec);margin-top:2px}
 .stp .t2 .chev{grid-column:2;grid-row:1/3;color:var(--ter);font-size:22px;padding-left:8px}
-.stp .mk{flex:none;min-width:24px;display:grid;place-items:center}
-button.stp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.stp.w .mk{width:42px;justify-items:start}
+/* yalnızca işaret dokunulabilir; dokunma alanı satırın solundan işaretin sağına kadar */
+.stp>.mk{flex:none;align-self:stretch;min-width:24px;display:grid;place-items:center;margin:0 -6px 0 -16px;padding:0 6px 0 16px;box-sizing:content-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.stp.w>.mk{width:42px;justify-items:start}
+.stp>.mk .ck,.stp>.mk .cnt{transition:background .2s,transform .15s var(--spring)}
+.stp>.mk:active:not(:disabled) .ck,.stp>.mk:active:not(:disabled) .cnt{transform:scale(.86)}
 .cnt{min-width:42px;height:26px;border-radius:13px;border:2px solid var(--c);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--c);padding:0 6px;font-variant-numeric:tabular-nums}
 .stp .sn2{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 0}
 .stp .sn2 small{font-size:13px;color:var(--sec);margin-top:1px}
@@ -109,8 +111,8 @@ textarea.nt{display:block;width:100%;border:0;background:none;outline:none;font:
 textarea.nt::placeholder{color:var(--ter)}
 .stp .sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stp.done .sn{color:var(--sec);text-decoration:line-through}
-.stp:disabled{opacity:.5;cursor:default}
-button.stp:active:not(:disabled){background:var(--fill2)}
+.stp.off{opacity:.5}
+.stp>.mk:disabled{cursor:default}
 .qdim{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:60;animation:fd .2s}
 .qrow{position:fixed;z-index:61;pointer-events:none;background:var(--card);border-radius:22px;overflow:hidden}
 .qpop{position:fixed;right:16px;width:min(270px,calc(100% - 32px));max-height:50vh;overflow:auto;background:var(--sheetcard);border-radius:18px;z-index:61;box-shadow:0 10px 40px rgba(0,0,0,.35);animation:qp .22s var(--ease);transform-origin:top right}

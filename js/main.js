@@ -80,7 +80,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 
 /* alt pencereyi aşağı sürükleyerek kapat */
 (()=>{
-  let sh=null,m=null,y0=0,x0=0,t0=0,dy=0,on=false,dead=false,a=.4;
+  let sh=null,m=null,y0=0,x0=0,t0=0,dy=0,on=false,dead=false,a=.4,vy=0,ly=0,lt=0;
   const reset=()=>{if(sh){sh.style.transition=sh.style.transform='';m.style.transition=m.style.background=''}sh=null;on=false;dead=false;dy=0};
   document.addEventListener('touchstart',e=>{
     const s=e.target.closest('.modal.open .sheet');
@@ -93,10 +93,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
     if(!on){
       if(Math.abs(d)<6&&Math.abs(dx)<6)return;
       if(d<=0||Math.abs(dx)>d||sh.scrollTop>0){dead=true;return}
-      on=true;y0=e.touches[0].clientY;t0=Date.now();sh.style.transition='none';a=+(getComputedStyle(m).backgroundColor.match(/[\d.]+(?=\))/)||[.4])[0];
+      on=true;y0=ly=e.touches[0].clientY;t0=lt=Date.now();vy=0;sh.style.transition='none';a=+(getComputedStyle(m).backgroundColor.match(/[\d.]+(?=\))/)||[.4])[0];
     }
     e.preventDefault();
-    dy=Math.max(0,e.touches[0].clientY-y0);
+    const yy=e.touches[0].clientY,tt=Date.now();
+    if(tt>lt){vy=vy*.4+(yy-ly)/(tt-lt)*.6}ly=yy;lt=tt;
+    dy=Math.max(0,yy-y0);
     sh.style.transform=`translateY(${dy}px)`;
     m.style.transition='none';
     m.style.background=`rgba(0,0,0,${Math.max(0,a*(1-dy/sh.offsetHeight))})`;
@@ -104,15 +106,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
   const end=()=>{
     if(!sh)return;
     if(!on){reset();return}
-    const s=sh,md=m,v=dy/Math.max(1,Date.now()-t0);
-    s.style.transition='transform .3s var(--ease)';md.style.transition='background .3s';
+    const s=sh,md=m,v=Date.now()-lt>80?0:vy;
     if(dy>Math.min(140,s.offsetHeight*.3)||(v>.5&&dy>30)){
+      /* kalan yol ve bırakma hızına göre yumuşak iniş: hızlı fırlatışta hızı korur, yavaşta sakin iner */
+      const rest=s.offsetHeight-dy,ms=Math.round(Math.min(560,Math.max(360,rest/Math.max(v,1)*1.6)));
+      s.style.transition=`transform ${ms}ms cubic-bezier(.25,.8,.3,1)`;md.style.transition=`background ${ms}ms ease-out`;
       s.style.transform='translateY(100%)';md.style.background='transparent';
-      setTimeout(()=>{md.classList.remove('open');sh=s;m=md;reset()},280);
+      setTimeout(()=>{md.classList.remove('open');sh=s;m=md;reset()},ms);
       sh=null;
     }else{
+      s.style.transition='transform .45s cubic-bezier(.25,.8,.3,1)';md.style.transition='background .45s';
       s.style.transform='';md.style.background='';
-      setTimeout(()=>{s.style.transition='';md.style.transition=''},300);
+      setTimeout(()=>{s.style.transition='';md.style.transition=''},460);
       sh=null;on=false;
     }
   };

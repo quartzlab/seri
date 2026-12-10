@@ -159,6 +159,28 @@ test('detay ve düzenleme ekranları açılır', async () => {
   await p.done();
 });
 
+test('detay aşağı sürüklenince yumuşakça kapanır, az sürüklenince geri döner', async () => {
+  const p = await open({ habits: [H()] });
+  const drag = (to, ms) => p.evaluate(async ([to, ms]) => {
+    const sh = document.querySelector('#detailModal .sheet'), r = sh.getBoundingClientRect(), x = r.left + 100, y = r.top + 200;
+    const ev = (type, yy) => { const t = new Touch({ identifier: 1, target: sh, clientX: x, clientY: yy });
+      sh.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })); };
+    ev('touchstart', y);
+    for (let i = 1; i <= 10; i++) { await new Promise(r => setTimeout(r, ms / 10)); ev('touchmove', y + to * i / 10); }
+    ev('touchend', y + to);
+  }, [to, ms]);
+  await p.evaluate(() => openDetail(S.habits[0].id)); await p.waitForTimeout(500);
+  await drag(40, 400); await p.waitForTimeout(600);
+  assert.equal(await p.evaluate(() => $('#detailModal').classList.contains('open')), true, 'az sürükleme kapatmaz');
+  assert.equal(await p.evaluate(() => $('#detailModal .sheet').style.transform), '');
+  await drag(250, 400);
+  await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(() => $('#detailModal').classList.contains('open')), true, 'hemen kaybolmaz, iner');
+  await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => $('#detailModal').classList.contains('open')), false);
+  await p.done();
+});
+
 test('grup kurarken seçilen arkadaşlara davet gider', async () => {
   const p = await open({ habits: [], username: 'murat', friends: { u2: 'ayse', u3: 'can' } });
   await p.evaluate(() => {

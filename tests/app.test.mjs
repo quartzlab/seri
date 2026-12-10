@@ -72,7 +72,7 @@ test('yeni alışkanlık formdan eklenir', async () => {
 test('günlük işaretleme, kalıcılık ve geri alma', async () => {
   const p = await open({ habits: [H({ progress: 2, streak: 2, lastDate: Y, total: 2 })] });
   await p.click('[data-check]');
-  await p.waitForTimeout(500);
+  await p.waitForFunction(t => S.habits[0].lastDate === t, T);
   let h = await habit(p);
   assert.equal(h.lastDate, T); assert.equal(h.streak, 3); assert.equal(h.progress, 3);
   assert.deepEqual(await sections(p), ['Tamamlandı']);

@@ -122,6 +122,8 @@ button.rmain:active{background:var(--fill2)}
 .stp .t2 .sn{grid-column:1}.stp .t2 small{grid-column:1;font-size:13px;color:var(--sec);margin-top:2px}
 .stp .t2 .chev{grid-column:2;grid-row:1/3;color:var(--ter);font-size:22px;padding-left:8px}
 .stp .mk{flex:none;min-width:24px;display:grid;place-items:center}
+.stp .dec{flex:none;width:30px;height:30px;border-radius:15px;background:var(--fill2);color:var(--c);display:grid;place-items:center;font-size:20px;line-height:1;margin-left:8px}
+.stp.done .dec{color:var(--sec)}
 .stp.w .mk{width:42px;justify-items:start}
 .cnt{min-width:42px;height:26px;border-radius:13px;border:2px solid var(--c);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--c);padding:0 6px;font-variant-numeric:tabular-nums}
 .stp .sn2{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 0}
@@ -1428,15 +1430,16 @@ function stepRows(h){
   return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=(x.t||[])[v];
     const mark=on||k===1?`<span class="ck ${on?'on':''}"></span>`:`<span class="cnt">${v}/${k}</span>`;
     const sub=!on&&nt?`<small>${k>1?'Sonraki ':''}${nt}</small>`:'';
-    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}</span>${sub}</span></button>`}).join('');
+    return `<button class="stp${w} ${on?'done':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}"><span class="mk">${mark}</span><span class="sn2"><span class="sn">${esc(x.n)}</span>${sub}</span>${k>1&&v>0&&can?`<span class="dec" role="button" tabindex="0" data-stdec="${h.id}|${x.id}" aria-label="${esc(x.n)}: bir doz geri al">−</span>`:''}</button>`}).join('');
 }
-function toggleStep(id,sid){
+function toggleStep(id,sid,down){
   let h=find(id);const t=today();
   if(!h||!stepCan(h))return;
   const x=h.steps.find(z=>z.id===sid);if(!x)return;
   const c={...stepCnt(h)},k=stK(x),v=c[sid]||0;
-  if(v>=k){
-    c[sid]=k-1;
+  if(down&&!v)return;
+  if(v>=k||down){
+    c[sid]=Math.min(v,k)-1;
     if(h.lastDate===t){
       if(!h.undo||h.undo.date!==t){toast('Bugün artık geri alınamıyor');return}
       const prev=JSON.parse(h.undo.snap);S.xp=h.undo.xp;S.level=h.undo.level;
@@ -1737,9 +1740,9 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');cl
 document.addEventListener('click',e=>{
   const t=e.target;
   let b;
-  if(b=t.closest('[data-step]')){
-    const [id,sid]=b.dataset.step.split('|'),inQ=!!b.closest('.qpop'),dm=$('#detailModal'),sh=$('#detailSheet');
-    toggleStep(id,sid);
+  if(b=t.closest('[data-stdec]')||t.closest('[data-step]')){
+    const dn=!!b.dataset.stdec,[id,sid]=(b.dataset.stdec||b.dataset.step).split('|'),inQ=!!b.closest('.qpop'),dm=$('#detailModal'),sh=$('#detailSheet');
+    toggleStep(id,sid,dn);
     if(inQ){const h=find(id);if(h&&h.lastDate===today()){openQuick(id);setTimeout(closeQuick,450)}else openQuick(id)}
     else if(dm.classList.contains('open')){const y=sh.scrollTop;openDetail(id);sh.scrollTop=y}
     return}

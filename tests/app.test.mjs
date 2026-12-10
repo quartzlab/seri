@@ -20,8 +20,8 @@ const H = (o = {}) => ({ id: 'h' + Math.random().toString(36).slice(2, 7), name:
   stageIdx: 0, progress: 0, streak: 0, best: 0, total: 0, breaks: 0, history: [], lastDate: null, mastered: false, rounds: 0, ...o });
 
 /* durum S ile açılır; sayfa hataları toplanır */
-async function open(state, { scheme = 'dark' } = {}) {
-  const ctx = await browser.newContext({ ...devices['iPhone 13'], colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+async function open(state, { scheme = 'dark', desk = false } = {}) {
+  const ctx = await browser.newContext({ ...(desk ? { viewport: { width: 1300, height: 800 } } : devices['iPhone 13']), colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   await ctx.route(/firebase|googleapis|gstatic/, r => r.abort());
   if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('seri-v1')) localStorage.setItem('seri-v1', s); },
     JSON.stringify({ xp: 0, level: 1, groups: [], gseen: {}, ...state }));
@@ -146,6 +146,15 @@ test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
   // bildirim özeti saatli adımı taşır
   const st = await p.evaluate(() => notifItems()[0].st);
   assert.deepEqual(st.map(x => [x.id, x.c]), [['a', 1]]);
+  await p.done();
+});
+
+test('adım listesi masaüstünde satırın hizasında açılır', async () => {
+  const p = await open({ habits: [H({ steps: [{ id: 'a', n: 'Bir' }, { id: 'b', n: 'İki' }] })] }, { desk: true });
+  await p.click('[data-steps]'); await p.waitForTimeout(300);
+  const row = await p.$eval('#main .row', e => e.getBoundingClientRect().right);
+  const pop = await p.$eval('.qpop', e => e.getBoundingClientRect().right);
+  assert.ok(Math.abs(row - pop) < 2, `satır ${row}, liste ${pop}`);
   await p.done();
 });
 

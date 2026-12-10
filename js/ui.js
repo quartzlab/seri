@@ -186,6 +186,7 @@ function openQuick(id){
   document.body.append(dim,cl,pop);
   const ph=pop.offsetHeight,below=r.bottom+8+ph<=innerHeight-12;
   pop.style.top=(below?r.bottom+8:Math.max(12,r.top-8-ph))+'px';
+  pop.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';
   if(!below)pop.style.transformOrigin='bottom right';
 }
 

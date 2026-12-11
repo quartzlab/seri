@@ -22,7 +22,7 @@ const H = (o = {}) => ({ id: 'h' + Math.random().toString(36).slice(2, 7), name:
 /* durum S ile açılır; sayfa hataları toplanır */
 async function open(state, { scheme = 'dark', desk = false } = {}) {
   const ctx = await browser.newContext({ ...(desk ? { viewport: { width: 1300, height: 800 } } : devices['iPhone 13']), colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
-  await ctx.route(/firebase|googleapis|gstatic/, r => r.abort());
+  await ctx.route(/firebase|googleapis|gstatic|workers\.dev/, r => { if (/workers\.dev/.test(r.request().url())) (globalThis.PINGS = globalThis.PINGS || []).push(r.request().postData()); r.abort(); });
   if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('seri-v1')) localStorage.setItem('seri-v1', s); },
     JSON.stringify({ xp: 0, level: 1, groups: [], gseen: {}, ...state }));
   const page = await ctx.newPage();
@@ -74,13 +74,16 @@ test('yeni alışkanlık formdan eklenir', async () => {
 });
 
 test('günlük işaretleme, kalıcılık ve geri alma', async () => {
-  const p = await open({ habits: [H({ progress: 2, streak: 2, lastDate: Y, total: 2 })] });
+  let p = await open({ habits: [H({ progress: 2, streak: 2, lastDate: Y, total: 2 })] });
   await p.click('[data-check]');
   await p.waitForFunction(t => S.habits[0].lastDate === t, T);
   let h = await habit(p);
   assert.equal(h.lastDate, T); assert.equal(h.streak, 3); assert.equal(h.progress, 3);
   assert.deepEqual(await sections(p), ['Tamamlandı']);
-  await p.reload(); await p.waitForSelector('[data-undo]');
+  // yeniden açılış: kaydedilen durumla yeni sayfa (yük altında Chromium yenilemeden önce yerel kaydı yazmayabiliyor)
+  const saved = JSON.parse(await p.evaluate(() => localStorage.getItem('seri-v1')));
+  await p.done();
+  p = await open(saved); await p.waitForSelector('[data-undo]');
   h = await habit(p);
   assert.equal(h.streak, 3, 'yeniden açınca korunur');
   await p.click('[data-undo]');
@@ -297,6 +300,8 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
   assert.equal(r, 'inbox/u2/items/n_g1_u1');
   assert.deepEqual([d.type, d.gid, d.gname, d.fromName], ['nudge', 'g1', 'Koşu', 'murat']);
   assert.ok(await p.$('#detailSheet [data-nudge].on'));
+  await p.waitForTimeout(100);
+  assert.ok((globalThis.PINGS || []).includes('{"uid":"u2"}'), 'Worker\'a haber verilir');
   await p.click('#detailSheet [data-nudge]'); await p.waitForTimeout(100);
   assert.equal(await p.evaluate(() => W.length), 1, 'aynı gün ikinci kez gönderilmez');
   await p.evaluate(() => { closeModal('detailModal'); openGroupDetail('g1'); });

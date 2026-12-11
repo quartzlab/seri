@@ -8,12 +8,13 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Tasarım değişikliklerinde önce görsel/taslak göster, onay sonrası uygula. "İstişare edelim" derse kod yazma.
 - Değişiklikleri doğrudan `main` dalına gönder; GitHub Pages birkaç dakikada yayınlar. Yayın durumunu
   `gh api 'repos/quartzlab/seri/actions/runs?per_page=1&event=dynamic'` ile kontrol et
-  (`event=dynamic` Pages yayınını süzer; bildirim iş akışı her dakika ayrıca çalışır).
+  (`event=dynamic` Pages yayınını süzer).
 - **Göndermeden önce testleri çalıştır**: `cd tests && node --test *.test.mjs` (önce `push/` içinde `npm install`).
   Hepsi geçmeden `main`'e gönderme. GitHub'da da her gönderimde çalışır (`.github/workflows/test.yml`, "Testler"),
   ama Pages yayını testleri beklemez; asıl güvence yerel çalıştırma. Yeni özellikte ilgili teste ekle.
   - `app.test.mjs`: tarayıcıda ana akışlar (Firebase engelli, tarih sabit 10.12.2026). `S`, `render()`, `openAdd()` gibi
-    global fonksiyonlarla durum kurulur. `send.test.mjs`: bildirim göndericisi, sahte veritabanıyla.
+    global fonksiyonlarla durum kurulur. `send.test.mjs`: bildirim mantığı, sahte veritabanıyla. `worker.test.mjs`: Worker
+    (şifreleme web-push çözücüsüyle, Firestore REST bağdaştırıcısı, /ping ve cron uçtan uca sahte sunucuyla).
     `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş ve internetsiz açılış.
 
 ## Yapı
@@ -25,8 +26,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   tazelenir (hepsi inmeden önbellek değişmez) → güncellemeler bir sonraki açılışta görünür. **Yeni bir JS/CSS dosyası
   eklersen `APP` listesine ve `index.html`'e ekle, `CACHE` adını artır** (eski önbelleği siler). Firebase SDK önbellekte saklanır.
 - `manifest.json`, ikonlar, `.nojekyll`.
-- `firestore.rules`: Firestore güvenlik kuralları. Bildirim iş akışı (`push/send.mjs` → `syncRules`) her çalışmada
-  Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); `main`'e göndermek yeterli (~15–30 dk).
+- `firestore.rules`: Firestore güvenlik kuralları. `main`'e gelince `.github/workflows/rules.yml` (`node push/send.mjs --rules`)
+  Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); birkaç dakikada yürürlüğe girer.
   `FIREBASE_SA` tanımlı değilse yüklenmez; o zaman metni Murat'a ver (konsol mobilde rahat düzenlenmiyor).
 - Tasarım: iOS stili (açık/koyu tema CSS değişkenleriyle, `--acc` vurgu rengi, sistem renkleri `COLORS`).
   Ses ve konfeti/patlama efekti yok (bilerek kaldırıldı). Emoji kullanıcının klavyesinden, 1–3 adet
@@ -91,11 +92,18 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   uygulama içi arkadaş daveti eklendi.
 
 ## Bildirimler
-- Gönderici: `.github/workflows/push.yml` → `push/send.mjs`. **Tetikleyen cron-job.org** (Murat'ın hesabı, "Seri bildirim"):
-  her dakika GitHub API'ye `workflow_dispatch` POST'u atar (yalnızca bu depoda Actions yazma izni olan
-  ince ayarlı erişim anahtarıyla). GitHub'ın kendi `schedule` tetiği bu depoda hiç çalışmadı; dosyada duruyor ama güvenilmez.
-  Bildirimler gelmezse önce cron-job.org'daki çalışma geçmişine ve anahtarın süresine baktır.
-  Tek gizli değer: `FIREBASE_SA` (Firebase servis hesabı JSON'u). GitHub gizli değer API'si bulut oturumundan kapalı.
+- Gönderici: **Cloudflare Worker** `seri-push` (`worker/`, https://seri-push.im-muratdogan.workers.dev; Murat'ın Cloudflare hesabı,
+  ücretsiz plan). Cron her dakika `main()`; `POST /ping {uid}` o kişinin gelen kutusunu anında bildirir (istemci `ping(u)`,
+  `social.js`: gelen kutusuna her yazıştan sonra). Mantık `push/core.mjs` (ortam bağımsız); Worker'da Firestore REST
+  (`worker/firestore.mjs`, servis hesabıyla OAuth) ve WebCrypto ile Web Push (`worker/webpush.mjs`). `push/send.mjs` aynı
+  mantığın Node sürümü (testler, elle çalıştırma). Worker her turda `meta/push.ran` ve `meta/push.wk` (zaman) yazar.
+- Yayın: `main`'e `worker/` ya da `push/core.mjs` değişikliği gelince `.github/workflows/worker.yml` (wrangler) yayınlar,
+  `FIREBASE_SA`'yı Worker gizli değerine aktarır, 2,5 dk sonra `meta/push.wk`'nin taze olduğunu doğrular.
+  GitHub gizli değerleri: `FIREBASE_SA`, `CLOUDFLARE_API_TOKEN` (Workers düzenleme, süresiz). Cloudflare API'si bulut oturumundan kapalı;
+  Worker kayıtları için Cloudflare panelinde Workers → seri-push → Logs.
+- Eski düzen (GitHub Actions + cron-job.org + erişim anahtarı) kaldırıldı. Firebase Blaze/Cloud Functions denendi; kart ön ödeme
+  istediği için vazgeçildi.
+- Ücretsiz plan sınırı: çağrı başına 10 ms işlemci süresi (beklemeler sayılmaz). Kullanıcı yüzlere çıkarsa ücretli plan gerekebilir.
 - VAPID anahtarlarını gönderici ilk çalışmada üretir: özel `secret/vapid` (istemciye kapalı), açık `meta/push.vapidPublic`.
 - İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).

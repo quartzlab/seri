@@ -110,7 +110,7 @@ test('Worker: /ping anında gönderir, cron hatırlatır, biten abonelik silinir
     assert.equal(f.pushes.length, 2);
     assert.equal(open(k, f.pushes[1].body).title, 'Kitap');
     assert.ok(docs['push/uidAAAAAAAAAA'].sent.remind);
-    assert.ok(docs['meta/push'].ran > 0, 'çalışma zamanı yazılır');
+    assert.ok(docs['meta/push'].ran > 0 && docs['meta/push'].wk > 0, 'çalışma zamanı yazılır');
     // abonelik bitmişse (410) silinir
     globalThis.fetch = async (u, o) => u.startsWith('https://web.push') ? { status: 410, ok: false, text: async () => '' } : f.fetchFn(u, o);
     docs['inbox/uidAAAAAAAAAA/items/g_y'] = { type: 'group', gname: 'Koşu', from: 'y', fromName: 'can', at: { ts: Date.now() + 5 } };

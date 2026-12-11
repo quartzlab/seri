@@ -39,5 +39,5 @@ jobs:
           node -e "
             const {initializeApp,cert}=require('firebase-admin/app');const {getFirestore}=require('firebase-admin/firestore');
             initializeApp({credential:cert(JSON.parse(process.env.FIREBASE_SA))});
-            getFirestore().doc('meta/push').get().then(d=>{const r=(d.data()||{}).ran;const a=r?Math.round((Date.now()-r)/1000):null;
+            getFirestore().doc('meta/push').get().then(d=>{const r=(d.data()||{}).wk;const a=r?Math.round((Date.now()-r)/1000):null;
               console.log('Worker son çalışma:',r?new Date(r).toISOString():'yok',a!==null?'('+a+' sn önce)':'');process.exit(a!==null&&a<180?0:1)});"

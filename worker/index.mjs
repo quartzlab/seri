@@ -17,7 +17,7 @@ async function ctx(env) {
 
 export default {
   async scheduled(_ev, env, c) {
-    c.waitUntil(ctx(env).then(([db, send]) => main(db, send, DEL)));
+    c.waitUntil(ctx(env).then(async ([db, send]) => { await main(db, send, DEL); await db.doc('meta/push').set({ wk: Date.now() }, { merge: true }); }));
   },
   async fetch(req, env) {
     const o = req.headers.get('Origin') || '';

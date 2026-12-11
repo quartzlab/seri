@@ -1,0 +1,31 @@
+name: Firebase yayını
+# main'e functions/, push/send.mjs ya da firestore.rules değişikliği gelince Cloud Functions ve kuralları yayınlar.
+on:
+  push:
+    branches: [main]
+    paths: [functions/**, push/send.mjs, firestore.rules, firebase.json, .github/workflows/deploy.yml]
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Hazırlık
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          printf '%s' "$FIREBASE_SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+          echo "Servis hesabı: $(jq -r .client_email "$RUNNER_TEMP/sa.json")"
+          echo "RUN_SA=$(jq -r .client_email "$RUNNER_TEMP/sa.json")" > functions/.env
+          cp push/send.mjs functions/send.mjs
+          cd functions && npm install --no-audit --no-fund
+      - name: Yayınla
+        run: npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project seri-79cae --non-interactive --force

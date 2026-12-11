@@ -81,3 +81,25 @@ test('grupta hatırlatma: bugün yapılmadıysa bildirilir', async () => {
   data.sent.ib = 0; done = '2026-12-09';
   assert.deepEqual(await go(), [], 'yapılmışsa bildirilmez');
 });
+
+test('gelen kutusu anında: öğe yazılınca bir kez, eskiler ve kapalıysa gönderilmez', async () => {
+  const { inboxNow } = await import('../push/send.mjs');
+  const data = { on: true, sub: {}, tz: 'Europe/Istanbul', social: true, sent: { ib: 1000 } };
+  const db = {
+    doc: p => p === 'push/u1'
+      ? { get: async () => ({ exists: true, data: () => data }), update: async u => { for (const [k, v] of Object.entries(u)) if (k.startsWith('sent.')) data.sent[k.slice(5)] = v; } }
+      : { get: async () => ({ exists: false }) },
+    collection: () => ({ get: async () => ({ docs: [] }) }),
+  };
+  const out = [], snd = async (_s, m) => { out.push(m.title + ' | ' + m.body); return 'ok'; };
+  const it = (ms, o) => ({ type: 'friend', from: 'u2', fromName: 'ayse', at: { toMillis: () => ms }, ...o });
+  await inboxNow(db, 'u1', it(2000), snd);
+  assert.deepEqual(out, ['Arkadaşlık isteği | ayse seni arkadaş olarak eklemek istiyor.']);
+  assert.equal(data.sent.ib, 2000);
+  await inboxNow(db, 'u1', it(2000), snd);
+  await inboxNow(db, 'u1', it(1500), snd);
+  assert.equal(out.length, 1, 'aynı ya da eski öğe tekrar gitmez');
+  data.social = false;
+  await inboxNow(db, 'u1', it(3000), snd);
+  assert.equal(out.length, 1, 'sosyal bildirimler kapalı');
+});

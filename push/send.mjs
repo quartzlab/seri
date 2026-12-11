@@ -1,4 +1,5 @@
-// Seri bildirim gönderici: GitHub Actions her 15 dakikada bir çalıştırır.
+// Seri bildirim gönderici. Firebase Cloud Functions (functions/index.js) dakikada bir main()'i,
+// gelen kutusuna yazılınca inboxNow()'u çalıştırır; komut satırından da çalışır (node send.mjs).
 // push/{uid} belgelerini okur, kullanıcının saat dilimine göre zamanı gelen bildirimleri yollar.
 // VAPID anahtarları ilk çalışmada üretilir: özel anahtar secret/vapid (istemciye kapalı),
 // açık anahtar meta/push (istemci okur) belgesinde durur.
@@ -8,9 +9,10 @@ import { getSecurityRules } from 'firebase-admin/security-rules';
 import { readFile } from 'node:fs/promises';
 import * as webpush from 'web-push';
 
-let db;
+let db, vkey = null;
 
 async function vapid() {
+  if (vkey) return;
   const ref = db.doc('secret/vapid');
   let s = await ref.get();
   let k = s.exists ? s.data() : null;
@@ -19,8 +21,32 @@ async function vapid() {
     await ref.set(k);
     console.log('Yeni VAPID anahtarları üretildi.');
   }
-  await db.doc('meta/push').set({ vapidPublic: k.publicKey }, { merge: true });
+  const m = await db.doc('meta/push').get();
+  if (!m.exists || m.data().vapidPublic !== k.publicKey) await db.doc('meta/push').set({ vapidPublic: k.publicKey }, { merge: true });
   webpush.setVapidDetails('https://quartzlab.github.io/seri/', k.publicKey, k.privateKey);
+  vkey = k;
+}
+const groups = () => {
+  const cache = new Map();
+  return async gid => {
+    if (!cache.has(gid)) {
+      const [g, ms] = await Promise.all([db.doc(`groups/${gid}`).get(), db.collection(`groups/${gid}/members`).get()]);
+      cache.set(gid, g.exists ? { doc: g.data(), members: Object.fromEntries(ms.docs.map(d => [d.id, d.data()])) } : null);
+    }
+    return cache.get(gid);
+  };
+};
+// gelen kutusu öğesinin bildirimi (yoksa null)
+async function inboxMsg(it, uid, day, group) {
+  const who = it.fromName || 'Biri';
+  if (it.type === 'friend') return { title: 'Arkadaşlık isteği', body: `${who} seni arkadaş olarak eklemek istiyor.`, tag: 'f_' + it.from };
+  if (it.type === 'accept') return { title: 'Yeni arkadaş', body: `${who} arkadaşlık isteğini kabul etti.`, tag: 'a_' + it.from };
+  if (it.type === 'group') return { title: 'Seri daveti', body: it.gname ? `${who} seni “${it.gemoji ? it.gemoji + ' ' : ''}${it.gname}” serisine davet etti.` : `${who} seni bir seriye davet etti.`, tag: 'g_' + it.gid };
+  if (it.type === 'nudge') {
+    const g = await group(it.gid), m = g && g.members[uid];
+    if (m && m.lastDate !== day) return { title: `${it.gemoji ? it.gemoji + ' ' : ''}${it.gname || 'Seri'}`, body: `${who} hatırlattı: bugün seni bekliyor.`, tag: 'n_' + it.gid };
+  }
+  return null;
 }
 
 const dnum = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
@@ -60,14 +86,7 @@ export async function main(database, sender) {
   db = database;
   if (sender) send = sender; else await vapid();
   const qs = await db.collection('push').get();
-  const gcache = new Map();
-  const group = async gid => {
-    if (!gcache.has(gid)) {
-      const [g, ms] = await Promise.all([db.doc(`groups/${gid}`).get(), db.collection(`groups/${gid}/members`).get()]);
-      gcache.set(gid, g.exists ? { doc: g.data(), members: Object.fromEntries(ms.docs.map(d => [d.id, d.data()])) } : null);
-    }
-    return gcache.get(gid);
-  };
+  const group = groups();
   let n = 0;
   for (const d of qs.docs) {
     const u = d.data(), uid = d.id;
@@ -128,14 +147,8 @@ export async function main(database, sender) {
         const qs = await db.collection(`inbox/${uid}/items`).where('at', '>', new Date(base)).get();
         let max = base;
         for (const it of qs.docs.map(x => x.data()).sort((a, b) => a.at.toMillis() - b.at.toMillis())) {
-          const who = it.fromName || 'Biri';
-          if (it.type === 'friend') out.push({ title: 'Arkadaşlık isteği', body: `${who} seni arkadaş olarak eklemek istiyor.`, tag: 'f_' + it.from });
-          else if (it.type === 'accept') out.push({ title: 'Yeni arkadaş', body: `${who} arkadaşlık isteğini kabul etti.`, tag: 'a_' + it.from });
-          else if (it.type === 'nudge') {
-            const g = await group(it.gid), m = g && g.members[uid];
-            if (m && m.lastDate !== day) out.push({ title: `${it.gemoji ? it.gemoji + ' ' : ''}${it.gname || 'Seri'}`, body: `${who} hatırlattı: bugün seni bekliyor.`, tag: 'n_' + it.gid });
-          }
-          else if (it.type === 'group') out.push({ title: 'Seri daveti', body: it.gname ? `${who} seni “${it.gemoji ? it.gemoji + ' ' : ''}${it.gname}” serisine davet etti.` : `${who} seni bir seriye davet etti.`, tag: 'g_' + it.gid });
+          const m = await inboxMsg(it, uid, day, group);
+          if (m) out.push(m);
           max = Math.max(max, it.at.toMillis());
         }
         if (max > base) upd['sent.ib'] = max;
@@ -163,6 +176,25 @@ export async function main(database, sender) {
     if (Object.keys(upd).length) await d.ref.update(upd);
   }
   console.log(`${qs.size} abone, ${n} bildirim gönderildi.`);
+  try { await db.doc('meta/push').set({ ran: Date.now() }, { merge: true }); } catch (e) { /* izleme kaydı yazılamadı */ }
+}
+// Gelen kutusuna yazılınca anında: yalnızca o öğe, dakikalık turla aynı sent.ib işaretini kullanır (iki kez gitmez).
+export async function inboxNow(database, uid, it, sender) {
+  db = database;
+  if (sender) send = sender; else await vapid();
+  if (!it || !it.at || typeof it.at.toMillis !== 'function') return;
+  const ref = db.doc(`push/${uid}`);
+  const s = await ref.get();
+  if (!s.exists) return;
+  const u = s.data(), sent = u.sent || {}, at = it.at.toMillis();
+  if (!u.on || !u.sub || u.social === false || typeof sent.ib !== 'number' || at <= sent.ib) return;
+  const m = await inboxMsg(it, uid, local(u.tz).day, groups());
+  const upd = { 'sent.ib': at };
+  if (m) {
+    const r = await send(u.sub, { ...m, url: './' });
+    if (r === 'gone') upd.sub = FieldValue.delete();
+  }
+  await ref.update(upd);
 }
 // Depodaki firestore.rules Firebase'dekinden farklıysa yayınla (konsola girmeye gerek kalmasın)
 async function syncRules() {

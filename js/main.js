@@ -40,6 +40,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-inyes]'))return inboxYes(b.dataset.inyes);
   if(b=t.closest('[data-inno]')){INBOX=INBOX.filter(x=>x.id!==b.dataset.inno);fb.deleteDoc(itRef(me,b.dataset.inno)).catch(()=>{});render();return}
   if(b=t.closest('[data-ginv]'))return groupInvite(b);
+  if(b=t.closest('[data-nudge]'))return nudge(b);
   if(b=t.closest('[data-unfriend]')){const u=b.dataset.unfriend,n=S.friends[u];if(confirm(`@${n} arkadaşlarından çıkarılsın mı?`)){delete S.friends[u];markGone('f:'+u);save();drawFriends()}return}
   if(b=t.closest('[data-wd]')){const d=+b.dataset.wd;addSel.days=addSel.days.includes(d)?addSel.days.filter(x=>x!==d):[...addSel.days,d];if(addSel.days.length)addSel.every=1;return drawKind()}
   if(b=t.closest('[data-every]')){if(addSel.days.length){addSel.days=[]}addSel.every=Math.min(7,Math.max(1,(addSel.every||1)+Number(b.dataset.every)));return drawKind()}

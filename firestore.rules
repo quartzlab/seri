@@ -31,7 +31,8 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Gelen kutusu: arkadaşlık isteği, kabul bildirimi, grup daveti.
+    // Gelen kutusu: arkadaşlık isteği, kabul bildirimi, grup daveti, grupta hatırlatma (nudge).
+    // Hatırlatma: ikisi de grupta olmalı; aynı belge en erken 12 saatte bir yazılır.
     // Yalnızca sahibi okur; gönderen kendi adına yazar; sahibi ya da gönderen siler.
     match /inbox/{uid}/items/{id} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -39,7 +40,13 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.from == request.auth.uid
         && (resource == null || resource.data.from == request.auth.uid)
-        && request.resource.data.type in ['friend', 'accept', 'group']
+        && request.resource.data.type in ['friend', 'accept', 'group', 'nudge']
+        && (request.resource.data.type != 'nudge' || (
+          request.resource.data.gid is string
+          && isMember(request.resource.data.gid)
+          && exists(/databases/$(database)/documents/groups/$(request.resource.data.gid)/members/$(uid))
+          && request.resource.data.at == request.time
+          && (resource == null || request.time > resource.data.at + duration.value(12, 'h'))))
         && request.resource.data.keys().hasOnly(['type', 'from', 'fromName', 'gid', 'gname', 'gemoji', 'gcolor', 'at'])
         && request.resource.data.fromName is string
         && request.resource.data.fromName.size() <= 20;

@@ -289,6 +289,9 @@ button.frow{width:100%;text-align:left}
 .mrow .t{flex:1;min-width:0}
 .rk{width:18px;text-align:center;font-weight:700;color:var(--sec);font-variant-numeric:tabular-nums;flex:none}
 .wait{font-size:15px;color:var(--sec)}
+.ib{flex:none;width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--sec);background:var(--fill2);transition:transform .15s,background .2s,color .2s}
+.ib:active{transform:scale(.88)}
+.ib.on{color:#30D158;background:#30D15826}
 .pill{height:34px;padding:0 14px;border-radius:17px;background:var(--c);color:var(--k);font-size:15px;font-weight:600}
 .lk{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px}
 .lk input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:15px;color:var(--sec)}

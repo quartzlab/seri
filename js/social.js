@@ -1,14 +1,18 @@
 /* Seri · Arkadaşlar ve gelen istekler. Klasik betik: fonksiyonlar ve değişkenler ortak (global); dosyalar index.html'deki sırayla yüklenir. */
 /* ================= ARKADAŞLAR ve İSTEKLER =================
-   inbox/{alıcı}/items: arkadaşlık isteği (friend), kabul bildirimi (accept), grup daveti (group).
+   inbox/{alıcı}/items: arkadaşlık isteği (friend), kabul bildirimi (accept), grup daveti (group),
+   grupta hatırlatma (nudge; n_<gid>_<gönderen>, alıcı silmez, kural 12 saatte bir yazdırır).
    Yalnızca hesabı (kullanıcı adı) olanlar arkadaş ekleyebilir. */
 const inRef=u=>fb.collection(db,'inbox',u,'items');
 const itRef=(u,id)=>fb.doc(db,'inbox',u,'items',id);
-let INBOX=[],inboxOff=null;
+let INBOX=[],inboxOff=null,inboxUid=null;
 function startInbox(){
-  if(!fb||!S.username||inboxOff)return;
+  if(!fb||!me)return;
+  if(inboxOff){if(inboxUid===me)return;inboxOff();inboxOff=null}
+  inboxUid=me;
   inboxOff=fb.onSnapshot(inRef(me),qs=>{
     const items=[];qs.forEach(d=>items.push({id:d.id,...d.data()}));
+    gotNudges(items.filter(x=>x.type==='nudge'));
     items.filter(x=>x.type==='accept').forEach(x=>{
       if(!S.friends[x.from]){S.friends[x.from]=x.fromName;unGone('f:'+x.from);save();toast(`@${x.fromName} arkadaşlık isteğini kabul etti`)}
       fb.deleteDoc(itRef(me,x.id)).catch(()=>{});
@@ -16,6 +20,31 @@ function startInbox(){
     INBOX=items.filter(x=>x.type==='friend'||x.type==='group').sort((a,b)=>ms(b.at)-ms(a.at));
     render();drawFriends();
   },e=>console.warn('inbox',e.code));
+}
+/* Hatırlat: grupta bugün yapmamış üyeye bildirim; kişi başına günde bir (S.ndg). */
+const ndKey=(gid,u)=>gid+':'+u;
+const nudged=(gid,u)=>!!(S.ndg&&S.ndg.d===today()&&S.ndg.k.includes(ndKey(gid,u)));
+async function nudge(b){
+  const gid=b.dataset.nudge,u=b.dataset.to,g=G[gid];
+  if(!g||!g.doc||!g.members||!fb||nudged(gid,u)||b.disabled)return;
+  const who=(g.members[u]||{}).nick||'',my=g.members[me]||{};
+  b.disabled=true;
+  try{
+    await fb.setDoc(itRef(u,'n_'+gid+'_'+me),{type:'nudge',gid,gname:String(g.doc.name||''),gemoji:String(g.doc.emoji||''),from:me,fromName:String(my.nick||S.username||'').slice(0,20),at:fb.serverTimestamp()});
+    if(!S.ndg||S.ndg.d!==today())S.ndg={d:today(),k:[]};
+    S.ndg.k.push(ndKey(gid,u));save();
+    b.classList.add('on');b.setAttribute('aria-label','Hatırlatıldı');
+    toast(`${who} hatırlatıldı`);
+  }catch(e){console.error(e);toast('Hatırlatma gönderilemedi')}
+  finally{b.disabled=false}
+}
+function gotNudges(list){
+  const seen=S.ndSeen||0,t=today();
+  const fresh=list.filter(x=>ms(x.at)>seen&&Date.now()-ms(x.at)<12*3600e3&&S.groups.includes(x.gid));
+  const max=Math.max(seen,...list.map(x=>ms(x.at)));
+  if(max>seen){S.ndSeen=max;save()}
+  const x=fresh.filter(x=>{const g=G[x.gid],m=g&&g.members&&g.members[me];return !(m&&m.lastDate===t)}).sort((a,b)=>ms(b.at)-ms(a.at))[0];
+  if(x)toast(`${x.fromName||'Biri'} hatırlattı: ${x.gname||'seri'} seni bekliyor`);
 }
 const send=(u,id,data)=>fb.setDoc(itRef(u,id),{...data,from:me,fromName:S.username,at:fb.serverTimestamp()});
 function inboxRow(x){

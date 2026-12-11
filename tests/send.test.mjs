@@ -56,3 +56,28 @@ test('adım dozları: saati gelen yapılmamış doz bir kez', async () => {
   assert.deepEqual(await run('16:05'), [], 'erken alınan doz bildirilmez');
   assert.deepEqual(await run('22:00'), ['İlaçlar · Antibiyotik | 3. doz zamanı (22:00). Bugün 2/3.']);
 });
+
+test('grupta hatırlatma: bugün yapılmadıysa bildirilir', async () => {
+  const { data } = setup([], { social: true });
+  let done = null;
+  const at0 = { toMillis: () => new RealDate('2026-12-09T10:00:00+03:00').getTime() };
+  const items = [{ type: 'nudge', gid: 'g1', gname: 'Koşu', gemoji: '🏃', from: 'u2', fromName: 'ayse', at: at0 }];
+  // sahte veritabanına gelen kutusu ve grup ekle
+  const mk = () => ({
+    collection: p => p === 'push'
+      ? { get: async () => ({ size: 1, docs: [{ id: 'u1', data: () => data, ref: { update: async u => { for (const [k, v] of Object.entries(u)) if (k.startsWith('sent.')) data.sent[k.slice(5)] = v; } } }] }) }
+      : p.startsWith('inbox/') ? { where: (_f, _o, d) => ({ get: async () => ({ docs: items.filter(i => i.at.toMillis() > d.getTime()).map(i => ({ data: () => i })) }) }) }
+      : { get: async () => ({ docs: [{ id: 'u1', data: () => ({ nick: 'murat', lastDate: done }) }] }) },
+    doc: () => ({ get: async () => ({ exists: true, data: () => ({ name: 'Koşu' }) }) }),
+  });
+  const go = async () => {
+    at('2026-12-09T10:05:00+03:00');
+    const out = []; const log = console.log; console.log = () => {};
+    try { await main(mk(), async (_s, m) => { out.push(m.title + ' | ' + m.body); return 'ok'; }); } finally { console.log = log; globalThis.Date = RealDate; }
+    return out;
+  };
+  assert.deepEqual(await go(), ['🏃 Koşu | ayse hatırlattı: bugün seni bekliyor.']);
+  assert.deepEqual(await go(), [], 'bir kez');
+  data.sent.ib = 0; done = '2026-12-09';
+  assert.deepEqual(await go(), [], 'yapılmışsa bildirilmez');
+});

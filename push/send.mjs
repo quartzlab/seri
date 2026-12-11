@@ -131,6 +131,10 @@ export async function main(database, sender) {
           const who = it.fromName || 'Biri';
           if (it.type === 'friend') out.push({ title: 'Arkadaşlık isteği', body: `${who} seni arkadaş olarak eklemek istiyor.`, tag: 'f_' + it.from });
           else if (it.type === 'accept') out.push({ title: 'Yeni arkadaş', body: `${who} arkadaşlık isteğini kabul etti.`, tag: 'a_' + it.from });
+          else if (it.type === 'nudge') {
+            const g = await group(it.gid), m = g && g.members[uid];
+            if (m && m.lastDate !== day) out.push({ title: `${it.gemoji ? it.gemoji + ' ' : ''}${it.gname || 'Seri'}`, body: `${who} hatırlattı: bugün seni bekliyor.`, tag: 'n_' + it.gid });
+          }
           else if (it.type === 'group') out.push({ title: 'Seri daveti', body: it.gname ? `${who} seni “${it.gemoji ? it.gemoji + ' ' : ''}${it.gname}” serisine davet etti.` : `${who} seni bir seriye davet etti.`, tag: 'g_' + it.gid });
           max = Math.max(max, it.at.toMillis());
         }

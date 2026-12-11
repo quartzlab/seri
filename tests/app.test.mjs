@@ -275,3 +275,36 @@ test('grup kurarken seçilen arkadaşlara davet gider', async () => {
   assert.deepEqual(inv[0].slice(1), ['group', 'Ders']);
   await p.done();
 });
+
+test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bildirilir', async () => {
+  const p = await open({ habits: [], username: 'murat' });
+  await p.evaluate(() => {
+    window.W = []; window.snap = null;
+    fb = { doc: (_db, ...a) => a.join('/'), collection: (_db, ...a) => a.join('/'), setDoc: async (r, d) => { W.push([r, d]); },
+      serverTimestamp: () => 0, onSnapshot: (_r, f) => { snap = f; return () => {}; }, deleteDoc: async () => {} };
+    db = {}; me = 'u1'; S.uid = 'u1'; cloudState = 'ok'; S.groups = ['g1'];
+    const t = today(), y = addDays(t, -1);
+    G.g1 = { loaded: true, doc: { name: 'Koşu', emoji: '🏃', color: COLORS[2], mode: 'solo', createdBy: 'u1', created: '2026-11-20', stageIdx: 0, progress: 0, streak: 0, best: 0, breaks: 0, mastered: false },
+      members: { u1: { nick: 'murat', lastDate: y, streak: 9, stageIdx: 1, progress: 2, total: 9, history: [] },
+        u2: { nick: 'ayse', lastDate: y, streak: 6, stageIdx: 0, progress: 6, total: 6, history: [] },
+        u3: { nick: 'can', lastDate: t, streak: 3, stageIdx: 0, progress: 3, total: 3, history: [t] } } };
+    openGroupDetail('g1');
+  });
+  assert.equal(await p.$$eval('#detailSheet [data-nudge]', x => x.map(b => b.dataset.to).join()), 'u2', 'yalnızca yapmamış diğer üye');
+  await p.click('#detailSheet [data-nudge]');
+  await p.waitForFunction(() => W.length === 1);
+  const [r, d] = await p.evaluate(() => W[0]);
+  assert.equal(r, 'inbox/u2/items/n_g1_u1');
+  assert.deepEqual([d.type, d.gid, d.gname, d.fromName], ['nudge', 'g1', 'Koşu', 'murat']);
+  assert.ok(await p.$('#detailSheet [data-nudge].on'));
+  await p.click('#detailSheet [data-nudge]'); await p.waitForTimeout(100);
+  assert.equal(await p.evaluate(() => W.length), 1, 'aynı gün ikinci kez gönderilmez');
+  await p.evaluate(() => { closeModal('detailModal'); openGroupDetail('g1'); });
+  assert.ok(await p.$('#detailSheet [data-nudge].on'), 'yeniden açınca da gönderildi görünür');
+  // gelen hatırlatma: bugün yapılmadıysa uyarı gösterilir, bir kez
+  await p.evaluate(() => { startInbox(); const at = { toMillis: () => Date.now() - 60e3 };
+    snap({ forEach: f => f({ id: 'n_g1_u2', data: () => ({ type: 'nudge', gid: 'g1', gname: 'Koşu', from: 'u2', fromName: 'ayse', at }) }) }); });
+  assert.match(await p.textContent('#toast'), /ayse hatırlattı: Koşu seni bekliyor/);
+  assert.ok(await p.evaluate(() => S.ndSeen > 0));
+  await p.done();
+});

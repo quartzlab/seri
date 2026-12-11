@@ -28,6 +28,7 @@ const IC={
   ck:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>','width="16" height="16" stroke-width="3.2"'),
   user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>','stroke-width="2"'),
   pen:sv('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>','width="13" height="13" stroke-width="2.6"'),
+  bell:sv('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>','stroke-width="2.2" style="width:17px;height:17px"'),
   x:sv('<path d="M6 6l12 12M18 6L6 18"/>','stroke-width="2.6" style="width:16px;height:16px"'),
   share:sv('<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M8 10H6.5A1.5 1.5 0 005 11.5v8A1.5 1.5 0 006.5 21h11a1.5 1.5 0 001.5-1.5v-8a1.5 1.5 0 00-1.5-1.5H16"/>','stroke-width="2"'),
   lock:sv('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>','width="16" height="16" stroke-width="2.2" style="color:var(--sec);flex:none"'),
@@ -386,6 +387,8 @@ function openGroupDetail(gid){
   const right=(u,m)=>{
     if(m.lastDate===t)return IC.okc;
     if(u===me&&!(!h.shared&&m.mastered))return `<button class="pill" style="--c:${c};--k:${ink(c)}" data-gcheck="${gid}">Tamamla</button>`;
+    if(fb&&u!==me&&!h.mastered&&!(!h.shared&&m.mastered)&&h.members[me]){const on=nudged(gid,u);
+      return `<button class="ib${on?' on':''}" data-nudge="${gid}" data-to="${esc(u)}" aria-label="${on?'Hatırlatıldı':'Hatırlat'}">${IC.bell}</button>`}
     return '<span class="wait">Bekleniyor</span>';
   };
   let rows;

@@ -70,6 +70,10 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
   Grup kurarken arkadaşlar seçilebilir (`drawInv`, `addSel.inv`); kurulunca onlara davet gider (`sendInvites`).
+- **Hatırlat**: grup detayında bugün yapmamış diğer üyelerin yanında zil düğmesi (`.ib`, gönderilince yeşil).
+  `nudge(b)` → `inbox/{alıcı}/items/n_<gid>_<gönderen>` (`type:'nudge'`); kişi başına günde bir (`S.ndg`), kural da
+  aynı belgeyi 12 saatte bir yazdırır ve ikisinin de grupta olmasını ister. Alıcı belgeyi silmez; açıkken `gotNudges`
+  uyarı gösterir (`S.ndSeen`), gönderici bugün yapmadıysa bildirim atar. Hesapsız (anonim) üyeler de alır.
 
 ## Veri ve Firebase (proje: `seri-79cae`, ücretsiz Spark planı)
 - Yerel: `localStorage['seri-v1']` (durum `S`), grup önbelleği `seri-gcache`.
@@ -81,7 +85,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - `usernames/{ad}` → `{uid}`; `logins/{sha256('seri|ad|şifre')}` → giriş e-postası.
   - `groups/{gid}` ve `groups/{gid}/members/{uid}`.
   - `inbox/{uid}/items/{id}`: arkadaşlık isteği (`f_<gönderen>`), kabul (`a_<gönderen>`),
-    grup daveti (`g_<gid>_<gönderen>`). Yalnızca hesabı olanlar arkadaş ekleyebilir.
+    grup daveti (`g_<gid>_<gönderen>`), grupta hatırlatma (`n_<gid>_<gönderen>`). Yalnızca hesabı olanlar arkadaş ekleyebilir.
 - **Hareketsizlik nedeniyle silme yok** (bilerek kaldırıldı). Veriler yalnızca kullanıcı silerse gider.
 - iOS'ta Safari ile ana ekran uygulaması ayrı depolama kullanır; davet linkleri Safari'de açılır. Bu yüzden
   uygulama içi arkadaş daveti eklendi.
@@ -96,7 +100,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
-  ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti;
+  ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti, hatırlatma;
   `sent.ib` = son bildirilen `at`, ilk turda eskiler atlanır). iOS'ta yalnızca ana ekran uygulamasında çalışır.
 - Alışkanlık başına hatırlatma: detayda "Hatırlatma" kartı (`rtCard`). Kişiselde `h.rt`, grupta `S.grt[gid]`
   (`''` = kapalı, `users/{uid}.grt` ile cihazlar arası). Saati olanlar o saatte tek başına bildirilir

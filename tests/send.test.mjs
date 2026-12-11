@@ -82,24 +82,24 @@ test('grupta hatırlatma: bugün yapılmadıysa bildirilir', async () => {
   assert.deepEqual(await go(), [], 'yapılmışsa bildirilmez');
 });
 
-test('gelen kutusu anında: öğe yazılınca bir kez, eskiler ve kapalıysa gönderilmez', async () => {
-  const { inboxNow } = await import('../push/send.mjs');
+test('gelen kutusu anında: yeni öğeler bir kez, kapalıysa gönderilmez', async () => {
+  const { inboxFor } = await import('../push/send.mjs');
   const data = { on: true, sub: {}, tz: 'Europe/Istanbul', social: true, sent: { ib: 1000 } };
+  const items = [];
   const db = {
     doc: p => p === 'push/u1'
-      ? { get: async () => ({ exists: true, data: () => data }), update: async u => { for (const [k, v] of Object.entries(u)) if (k.startsWith('sent.')) data.sent[k.slice(5)] = v; } }
+      ? { get: async () => ({ exists: true, data: () => data, ref: { update: async u => { for (const [k, v] of Object.entries(u)) if (k.startsWith('sent.')) data.sent[k.slice(5)] = v; } } }) }
       : { get: async () => ({ exists: false }) },
-    collection: () => ({ get: async () => ({ docs: [] }) }),
+    collection: () => ({ where: (_f, _o, d) => ({ get: async () => ({ docs: items.filter(i => i.at.toMillis() > d.getTime()).map(i => ({ data: () => i })) }) }) }),
   };
   const out = [], snd = async (_s, m) => { out.push(m.title + ' | ' + m.body); return 'ok'; };
   const it = (ms, o) => ({ type: 'friend', from: 'u2', fromName: 'ayse', at: { toMillis: () => ms }, ...o });
-  await inboxNow(db, 'u1', it(2000), snd);
+  items.push(it(500), it(2000));
+  assert.equal(await inboxFor(db, 'u1', snd), 1);
   assert.deepEqual(out, ['Arkadaşlık isteği | ayse seni arkadaş olarak eklemek istiyor.']);
   assert.equal(data.sent.ib, 2000);
-  await inboxNow(db, 'u1', it(2000), snd);
-  await inboxNow(db, 'u1', it(1500), snd);
-  assert.equal(out.length, 1, 'aynı ya da eski öğe tekrar gitmez');
-  data.social = false;
-  await inboxNow(db, 'u1', it(3000), snd);
-  assert.equal(out.length, 1, 'sosyal bildirimler kapalı');
+  assert.equal(await inboxFor(db, 'u1', snd), 0, 'aynı öğe tekrar gitmez');
+  data.social = false; items.push(it(3000));
+  assert.equal(await inboxFor(db, 'u1', snd), 0, 'sosyal bildirimler kapalı');
+  assert.equal(out.length, 1);
 });

@@ -1,1 +1,5 @@
-{ "projects": { "default": "seri-79cae" } }
+{
+  "projects": {
+    "default": "seri-79cae"
+  }
+}

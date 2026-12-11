@@ -1,0 +1,31 @@
+name: Worker yayını
+# Bildirim göndericisi Cloudflare Worker'ı (worker/). main'e değişiklik gelince yayınlar ve FIREBASE_SA'yı Worker'a aktarır.
+on:
+  push:
+    branches: [main]
+    paths: [worker/**, push/core.mjs, .github/workflows/worker.yml]
+  workflow_dispatch:
+concurrency:
+  group: worker
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Yayınla
+        run: npx --yes wrangler@4 deploy
+      - name: Firebase anahtarını aktar
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: printf '%s' "$FIREBASE_SA" | npx --yes wrangler@4 secret put FIREBASE_SA

@@ -12,6 +12,7 @@ document.addEventListener('click',e=>{
     if(lpDone){lpDone=false;return}
     stepTap(b.closest('[data-step]'),false);return}
   if(t.closest('[data-step]'))return;
+  if(t.closest('[data-frzinfo]'))return toast(`❄️ Dondurma hakkı: ${S.frz||0}/${FRZ_MAX}. ${FRZ_TXT}`);
   if(t.closest('.qdim'))return closeQuick();
   if(b=t.closest('[data-steps]'))return openQuick(b.dataset.steps);
   if(b=t.closest('[data-stadd]'))return openStep(null);

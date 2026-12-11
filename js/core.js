@@ -93,24 +93,53 @@ const dayLbl=(k,t)=>{const l=dnum(k)-dnum(t);return l===0?'bugün':l===1?'yarın
 const capTR=s=>s?s[0].toLocaleUpperCase('tr')+s.slice(1):s;
 const nextTxt=(h,t)=>{if(sch(h))return dayLbl(schNext(h,t,h.lastDate!==t),t);const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
 
-/* ---------- yerel: gün atlandıysa seriyi kır ---------- */
+/* ---------- seri dondurma: ortak hak havuzu (S.frz, en fazla FRZ_MAX) ----------
+   Kişisel günlük ve belirli gün serilerinde kaçırılan her gün 1 hakla korunur (seri ve bölüm yerinde, o gün sayılmaz).
+   Herhangi bir alışkanlık 7, 14, 21… gün (seans) olunca 1 hak kazanılır. Donan günler h.frz'de. */
+const FRZ_MAX=2;
+const canFrz=h=>!h.group&&!iv(h);
+function setFrz(n){S.frz=Math.max(0,Math.min(FRZ_MAX,n));S.frzAt=Date.now()}
+/* check sonrası: hak kazanıldıysa undo'ya not düşülür ki geri alınınca hak da geri gitsin */
+function earnFrz(h){
+  if(!canFrz(h)||!h.streak||h.streak%7||(S.frz||0)>=FRZ_MAX)return false;
+  setFrz((S.frz||0)+1);if(h.undo)h.undo.fe=1;return true;
+}
+const undoFrz=u=>{if(u&&u.fe)setFrz((S.frz||0)-1)};
+/* kaçırılan günler (seri devam ederken): günlükte lastDate'ten dünü de içine alan günler, belirli günde seçili günler */
+function missedDays(h,t){
+  const out=[];
+  for(let d=addDays(h.lastDate,1);d<t&&out.length<60;d=addDays(d,1))if(!sch(h)||isSch(h,d))out.push(d);
+  return out;
+}
+
+/* ---------- yerel: gün atlandıysa seriyi kır (hak varsa dondur) ---------- */
 function audit(){
-  const y=addDays(today(),-1);const broken=[];
+  const y=addDays(today(),-1);const broken=[],frozen=[];
+  /* donmuş günleri haklarla kapat: yeterli hak yoksa o alışkanlık bozulur */
+  const tryFrz=h=>{
+    if(!canFrz(h)||!(h.streak>0)||!h.lastDate)return false;
+    const miss=missedDays(h,today());
+    if(!miss.length||miss.length>(S.frz||0))return false;
+    setFrz(S.frz-miss.length);
+    h.frz=[...(h.frz||[]),...miss].slice(-200);h.lastDate=miss[miss.length-1];
+    frozen.push({h,n:miss.length});return true;
+  };
   if(S.gundo)Object.keys(S.gundo).forEach(k=>{if(S.gundo[k].date!==today())delete S.gundo[k]});
   S.habits.forEach(h=>{
     if(!per(h)&&stageUp(h).length)save();
     if(per(h)){
-      if(h.streak>0&&ivDue(h)<today()){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
+      if(h.streak>0&&ivDue(h)<today()&&!tryFrz(h)){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
       if(h.undo&&h.undo.date!==today())delete h.undo;
       return;
     }
     if(h.mastered||!h.lastDate)return;
-    if(h.lastDate<y){
+    if(h.lastDate<y&&!tryFrz(h)){
       if(h.progress>0){h.progress=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
       h.streak=0;
     }
     if(h.undo&&h.undo.date!==today())delete h.undo;
   });
+  if(frozen.length){save();setTimeout(()=>showFrozen(frozen),broken.length?1200:500)}
   if(broken.length){
     save();
     const h=broken[0],st=STAGES[h.stageIdx];

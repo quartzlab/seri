@@ -11,6 +11,19 @@ function allViews(){
 }
 
 const sv=(p,a='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${a}>${p}</svg>`;
+const ICE='#64D2FF';
+const snow=(c,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 3.5L12 6l3-2.5M9 20.5L12 18l3 2.5M3.6 10.6l3.6-.6-1.3-3.4M20.4 13.4l-3.6.6 1.3 3.4M3.6 13.4l3.6.6-1.3 3.4M20.4 10.6l-3.6-.6 1.3-3.4"/></svg>`;
+const FRZ_TXT=`Her 7 günlük seride 1 hak kazanırsın, en fazla ${FRZ_MAX} hak birikir. Hak, bütün kişisel alışkanlıklar için ortaktır.`;
+const frzToast=()=>toast(`❄️ Dondurma hakkı kazandın (${S.frz}/${FRZ_MAX}). Bir gün kaçırırsan serin korunur.`);
+function showFrozen(list){
+  const {h,n}=list[0],ex=list.length>1?` (+${list.length-1} alışkanlık daha)`:'';
+  const st=STAGES[Math.min(h.stageIdx||0,3)];
+  $('#celebSheet').innerHTML=`<div class="cel"><div class="big" style="background:${ICE}">${snow('#000',58)}</div><div class="eye" style="color:${ICE}">Seri donduruldu</div><h2>Serin korundu</h2>
+    <p>${esc(h.emoji)} ${esc(h.name)}: ${n>1?`${n} gün`:sch(h)?'son seçili günü':'dün'} yapamadın, ${n} dondurma hakkın kullanıldı${ex}. ${h.streak} ${sch(h)?'seanslık':'günlük'} serin${sch(h)?'':` ve ${st.name} bölümün`} yerinde.</p>
+    <p class="frzleft">Kalan hak: ${S.frz||0} · ${FRZ_TXT.split('. ')[0]}.</p>
+    <button class="pbtn full" data-close style="background:${ICE};color:#000">Devam</button></div>`;
+  openModal('celebModal');
+}
 const IC={
   ck:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>','width="16" height="16" stroke-width="3.2"'),
   user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>','stroke-width="2"'),
@@ -49,7 +62,7 @@ function render(){
   if(act.length){
     const n=done.length,N=act.length,C=2*Math.PI*25,left=N-n;
     html+=`<div class="sum"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" style="stroke:var(--acc)" stroke-opacity=".22" stroke-width="8"/>${n?`<circle cx="30" cy="30" r="25" fill="none" style="stroke:var(--acc);transition:stroke-dasharray .6s" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*n/N).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 30 30)"/>`:''}</svg>
-      <div><b>Bugün ${n}/${N} tamam</b><span>${left?`${left} alışkanlık seni bekliyor`:'Bugünlük hepsi tamam'}</span></div></div>`;
+      <div><b>Bugün ${n}/${N} tamam</b><span>${left?`${left} alışkanlık seni bekliyor`:'Bugünlük hepsi tamam'}</span></div><button class="frz ${S.frz?'':'z'}" data-frzinfo aria-label="Dondurma hakkı: ${S.frz||0}/${FRZ_MAX}">${snow(ICE,16)}${S.frz||0}</button></div>`;
   }
   const sec=(ti,n)=>`<div class="hdr"><h2>${ti}</h2><span>${n}</span></div>`;
   if(INBOX.length)html=sec('İstekler',INBOX.length)+`<div class="list">${INBOX.map(inboxRow).join('')}</div>`+html;
@@ -133,7 +146,7 @@ function toggleStep(id,sid,down){
     c[sid]=Math.min(v,k)-1;
     if(h.lastDate===t){
       if(!h.undo||h.undo.date!==t){toast('Bugün artık geri alınamıyor');return}
-      const prev=JSON.parse(h.undo.snap);S.xp=h.undo.xp;S.level=h.undo.level;
+      const prev=JSON.parse(h.undo.snap);S.xp=h.undo.xp;S.level=h.undo.level;undoFrz(h.undo);
       S.habits[S.habits.indexOf(h)]=prev;h=prev;
     }
     h.sd={date:t,c};save();render();
@@ -201,7 +214,8 @@ function check(id,el){
     const alive=h.streak>0&&ivDue(h)>=t;
     h.streak=alive?h.streak+1:1;h.best=Math.max(h.best||0,h.streak);
     h.total=(h.total||0)+1;h.history.push(t);h.lastDate=t;
-    addXP(10);fresh=id;save();render();return;
+    const fe=earnFrz(h);
+    addXP(10);fresh=id;save();render();if(fe)frzToast();return;
   }
   h.streak=h.lastDate===addDays(t,-1)?(h.streak||0)+1:1;
   h.best=Math.max(h.best||0,h.streak);
@@ -211,17 +225,19 @@ function check(id,el){
   let gain=10+5*h.stageIdx;
   const ups=stageUp(h),stageDone=ups.length>0;
   ups.forEach(i=>gain+=STAGES[i].bonus);
+  const fe=earnFrz(h);
   const up=addXP(gain);
   fresh=id;save();
   render();
   if(stageDone)setTimeout(()=>celebrate(h,st,up),350);
+  if(fe)setTimeout(frzToast,stageDone?900:200);
 }
 
 function undoCheck(id){
   const h=find(id);
   if(!h||!h.undo||h.undo.date!==today())return;
   const prev=JSON.parse(h.undo.snap);
-  S.xp=h.undo.xp;S.level=h.undo.level;
+  S.xp=h.undo.xp;S.level=h.undo.level;undoFrz(h.undo);
   if(prev.sd)delete prev.sd;
   S.habits[S.habits.indexOf(h)]=prev;
   closeModal('detailModal');save();render();toast('Geri alındı');
@@ -327,15 +343,16 @@ function stageRows(h,c){
 function heatAge(h){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
   const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};return Math.max(0,dn(t)-dn(first))}
 function heat(h,c){
-  const set=new Set(h.history),t=today();
+  const set=new Set(h.history),fz=new Set(h.frz||[]),t=today();
   /* serinin ilk günü sol üstte; her sütun serinin bir haftası. 12 haftayı geçince bugün son sütunda kalacak şekilde haftalık kayar */
   const first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
   const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
   const el=heatAge(h);
   const start=el<84?first:addDays(first,7*(Math.floor(el/7)-11));
   let s='';
-  for(let i=0;i<84;i++){const k=addDays(start,i);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}"></i>`}
-  return `<div class="heat" style="--c:${c}">${s}</div>`;
+  let anyFz=false;
+  for(let i=0;i<84;i++){const k=addDays(start,i),f=!set.has(k)&&fz.has(k);anyFz=anyFz||f;s+=`<i class="${set.has(k)?'on':''}${f?'fz':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}${f?' · donduruldu':''}"></i>`}
+  return `<div class="heat" style="--c:${c}">${s}</div>`+(anyFz?`<div class="leg"><span><i style="background:${c}"></i>Yapıldı</span><span><i class="fz"></i>Donduruldu</span></div>`:'');
 }
 
 function openDetail(id){
@@ -345,6 +362,7 @@ function openDetail(id){
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
     ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için işarete basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
+    ${canFrz(h)&&!h.mastered?`<span class="lbl">Seri dondurma</span><div class="card"><div class="fzinfo"><span class="ic">${snow(ICE,18)}</span><span class="t">Dondurma hakkı<small>Bir gün kaçırırsan serin otomatik korunur</small></span><b>${S.frz||0}/${FRZ_MAX}</b></div></div><p class="foot">${FRZ_TXT}</p>`:''}
     ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     ${h.mastered?'':rtCard(h.id,false)}

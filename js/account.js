@@ -20,7 +20,7 @@ async function pushNow(){
   clearTimeout(pushT);
   if(!S.username||!acctReady||!fb)return;
   try{
-    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},grt:S.grt||{},gone:S.gone||{},friends:S.friends||{},updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
+    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},grt:S.grt||{},gone:S.gone||{},friends:S.friends||{},frz:S.frz||0,frzAt:S.frzAt||0,updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
   }catch(e){console.error('push',e)}
 }
 function mergeCloud(c){
@@ -37,6 +37,7 @@ function mergeCloud(c){
   const fr={...(c.friends||{}),...(S.friends||{})};Object.keys(fr).forEach(u=>{if(gone['f:'+u]>0)delete fr[u]});S.friends=fr;
   S.gseen={...(c.gseen||{}),...(S.gseen||{})};
   S.grt={...(c.grt||{}),...(S.grt||{})};
+  if((c.frzAt||0)>(S.frzAt||0)){S.frz=c.frz||0;S.frzAt=c.frzAt}
   S.nick=c.nick||S.nick;
   S.loginKey=c.loginKey||S.loginKey;
   S.recoveryPending=c.recoveryPending||S.recoveryPending||null;

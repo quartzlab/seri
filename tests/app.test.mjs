@@ -128,6 +128,40 @@ test('gün atlanınca bölüm baştan başlar', async () => {
   await p.done();
 });
 
+test('seri dondurma: 7 günde hak kazanılır, kaçırılan gün hakla korunur', async () => {
+  // kazanma ve geri alınca hakkın gitmesi
+  let p = await open({ habits: [H({ progress: 6, streak: 6, lastDate: Y })] });
+  await p.click('[data-check]');
+  await p.waitForFunction(() => S.frz === 1);
+  await p.evaluate(() => closeModal('celebModal'));
+  await p.click('[data-undo]');
+  await p.waitForFunction(() => (S.frz || 0) === 0);
+  await p.done();
+  // dün kaçırıldı, 1 hak var: seri korunur, gün sayılmaz
+  p = await open({ frz: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(2) })] });
+  let h = await habit(p);
+  assert.equal(h.streak, 5); assert.equal(h.progress, 5); assert.equal(h.lastDate, Y); assert.deepEqual(h.frz, [Y]);
+  assert.equal(await p.evaluate(() => S.frz), 0);
+  await p.waitForTimeout(700);
+  assert.match(await p.$eval('#celebSheet', e => e.textContent), /Serin korundu/);
+  await p.evaluate(() => closeModal('celebModal'));
+  await p.click('[data-check]'); await p.waitForFunction(t => S.habits[0].lastDate === t, T);
+  h = await habit(p); assert.equal(h.streak, 6); assert.equal(h.progress, 6);
+  await p.evaluate(() => openDetail(S.habits[0].id));
+  assert.equal(await p.$$eval('#detailSheet .heat i.fz', x => x.length), 1);
+  await p.done();
+  // iki gün kaçırıldı, 1 hak var: seri bozulur, hak harcanmaz
+  p = await open({ frz: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(3) })] });
+  h = await habit(p);
+  assert.equal(h.streak, 0); assert.equal(h.progress, 0); assert.equal(await p.evaluate(() => S.frz), 1);
+  await p.done();
+  // belirli günler (pzt, çar): çarşamba kaçırıldı, hak var → korunur
+  p = await open({ frz: 2, habits: [H({ days: [1, 3], streak: 3, lastDate: ago(3) })] });
+  h = await habit(p);
+  assert.equal(h.streak, 3); assert.deepEqual(h.frz, [Y]); assert.equal(await p.evaluate(() => S.frz), 1);
+  await p.done();
+});
+
 test('aralıklı seri: süresi dolmayan bekler, dolan sıfırlanır', async () => {
   const p = await open({ habits: [H({ name: 'Spor', every: 3, streak: 2, total: 2, lastDate: Y }), H({ name: 'Yüzme', every: 2, streak: 5, total: 5, lastDate: ago(3) })] });
   assert.deepEqual(await sections(p), ['Yapılacak', 'Aralıklı']);

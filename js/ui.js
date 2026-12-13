@@ -68,7 +68,7 @@ function render(){
   const sec=(ti,n)=>`<div class="hdr"><h2>${ti}</h2><span>${n}</span></div>`;
   if(INBOX.length)html=sec('İstekler',INBOX.length)+`<div class="list">${INBOX.map(inboxRow).join('')}</div>`+html;
   if(todo.length)html+=sec('Yapılacak',todo.length)+`<div class="list">${todo.map(h=>h.loading?loadingRow(h):rowHTML(h,t)).join('')}</div>`;
-  if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`+(done.some(h=>h.group?canGUndo(h.id):h.undo)?'<p class="foot">Geri almak için işarete tekrar dokun.</p>':'');
+  if(done.length)html+=sec('Tamamlandı',done.length)+`<div class="list">${done.map(h=>rowHTML(h,t)).join('')}</div>`;
   if(wait.length)html+=sec('Aralıklı',wait.length)+`<div class="list">${wait.sort((a,b)=>wLeft(a)-wLeft(b)).map(h=>rowHTML(h,t)).join('')}</div>`;
   if(mast.length)html+=sec('Bitenler',mast.length)+`<div class="list">${mast.map(h=>rowHTML(h,t)).join('')}</div>`;
   $('#main').innerHTML=html;

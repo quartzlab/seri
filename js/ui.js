@@ -300,7 +300,7 @@ const SUGS=[
 ];
 const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:s.st?`${s.st.length} adım`:'Her gün';
 const trl=s=>s.toLocaleLowerCase('tr');
-const SGH=42,SG0=2; // açılışta ortada duran öneri (Koşu): üstü boş görünmesin
+const SGH=42,SG0=1; // açılışta ortada duran öneri (Kitap oku): üstü boş görünmesin
 let sgList=[],sgIdx=0,sgUser=false,sgT=0;
 function drawSg(){
   const box=$('#sgBox'),w=$('#sgWheel'),v=$('#hName').value.trim(),q=trl(v);

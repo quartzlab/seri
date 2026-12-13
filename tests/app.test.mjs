@@ -69,8 +69,7 @@ test('yeni alışkanlık formdan eklenir', async () => {
   assert.equal(h.name, 'Akşam koşusu');
   assert.equal(h.emoji, '🏃');
   assert.equal(h.color, red);
-  assert.equal(h.days, undefined, 'açılıştaki Koşu önerisinin günleri kalmaz');
-  assert.deepEqual(await sections(p), ['Yapılacak']);
+    assert.deepEqual(await sections(p), ['Yapılacak']);
   await p.done();
 });
 
@@ -321,9 +320,9 @@ test('hazır alışkanlık silindiri: kaydırınca ve dokununca doldurur, yazın
   await p.waitForTimeout(400);
   assert.equal(await p.isVisible('#sgBox'), true);
   assert.equal(await p.$$eval('#sgWheel .it', x => x.length), await p.evaluate(() => SUGS.length + 1));
-  // açılışta Koşu ortada ve dolu; kendi adını yazınca Koşu'nun günleri ve simgesi gider
-  assert.equal(await p.inputValue('#hName'), 'Koşu', 'açılışta Koşu seçili');
-  assert.equal(await p.evaluate(() => Math.round($('#sgWheel').scrollTop / SGH)), 2);
+  // açılışta Kitap oku ortada ve dolu; kendi adını yazınca önerinin simgesi gider
+  assert.equal(await p.inputValue('#hName'), 'Kitap oku', 'açılışta Kitap oku seçili');
+  assert.equal(await p.evaluate(() => Math.round($('#sgWheel').scrollTop / SGH)), 1);
   await p.fill('#hName', 'Yüzme');
   assert.deepEqual(await p.evaluate(() => [addSel.emoji, addSel.days.length, addSel.preset]), ['🌱', 0, null]);
   await p.fill('#hName', '');

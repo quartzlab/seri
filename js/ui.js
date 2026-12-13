@@ -301,7 +301,7 @@ const SUGS=[
 const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:s.st?`${s.st.length} adım`:'Her gün';
 const trl=s=>s.toLocaleLowerCase('tr');
 const SGH=42,SG0=1; // açılışta ortada duran öneri (Kitap oku): üstü boş görünmesin
-let sgList=[],sgIdx=0,sgUser=false,sgT=0;
+let sgList=[],sgIdx=0,sgUser=false,sgT=0,sgGo=-1; // sgGo: dokunulan satıra kaydırılıyor
 function drawSg(){
   const box=$('#sgBox'),w=$('#sgWheel'),v=$('#hName').value.trim(),q=trl(v);
   if(addSel.editId){box.hidden=true;return}
@@ -309,7 +309,7 @@ function drawSg(){
   box.hidden=!sgList.length;
   if(!addSel.preset)sgIdx=0;
   w.innerHTML=[null,...sgList].map((s,i)=>`<button type="button" class="it" data-sg="${i}" role="option">${s?`<i>${emoHTML(s.e)}</i>${esc(s.n)}<small>${sgFreq(s)}</small>`:'<i>✏️</i>Kendim yazacağım'}</button>`).join('');
-  w.scrollTop=sgIdx*SGH;sgPaint();
+  sgGo=-1;w.scrollTop=sgIdx*SGH;sgPaint();
 }
 function sgPaint(){
   const w=$('#sgWheel'),st=w.scrollTop;
@@ -331,7 +331,12 @@ function sgApply(i){
   }
   drawPickers();drawKind();
 }
-function sgSettle(){const i=Math.max(0,Math.min(sgList.length,Math.round($('#sgWheel').scrollTop/SGH)));if(sgUser)sgApply(i)}
+function sgSettle(){ // yalnızca bir satıra oturunca uygula (yumuşak kaydırma sürerken değil)
+  const st=$('#sgWheel').scrollTop,i=Math.max(0,Math.min(sgList.length,Math.round(st/SGH)));
+  if(Math.abs(st-i*SGH)>2||(sgGo>=0&&i!==sgGo)){clearTimeout(sgT);sgT=setTimeout(sgSettle,140);return}
+  sgGo=-1;
+  if(sgUser)sgApply(i);
+}
 function sgHint(){ // ilk birkaç açılışta silindir hafifçe dönüp geri gelir: kaydırılabildiği anlaşılsın
   const n=+(localStorage.getItem('seri-sghint')||0);if(n>=3||addSel.editId)return;
   localStorage.setItem('seri-sghint',n+1);

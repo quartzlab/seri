@@ -91,12 +91,12 @@ $('#hName').addEventListener('input',()=>{
 });
 (()=>{
   const w=$('#sgWheel'),user=()=>{sgUser=true};
-  ['touchstart','pointerdown','wheel'].forEach(t=>w.addEventListener(t,user,{passive:true}));
+  ['touchstart','pointerdown','wheel'].forEach(t=>w.addEventListener(t,()=>{user();sgGo=-1},{passive:true}));
   w.addEventListener('scroll',()=>{requestAnimationFrame(sgPaint);clearTimeout(sgT);sgT=setTimeout(sgSettle,140)},{passive:true});
   w.addEventListener('click',e=>{
     const b=e.target.closest('[data-sg]');if(!b)return;
     const i=+b.dataset.sg;sgUser=true;
-    if(Math.round(w.scrollTop/SGH)===i)sgApply(i);else w.scrollTo({top:i*SGH,behavior:'smooth'});
+    if(Math.round(w.scrollTop/SGH)===i)sgApply(i);else{sgGo=i;w.scrollTo({top:i*SGH,behavior:'smooth'})}
   });
 })();
 $('#stName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveStep()}});

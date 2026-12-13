@@ -6,7 +6,9 @@ const nf=()=>({...NF_DEF,...(S.notif||{})});
 const nfSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const nfStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let nfT=null,VAPID=null;
-function queueNotif(){if(!nf().on||!fb||!me)return;clearTimeout(nfT);nfT=setTimeout(notifSync,2500)}
+/* bildirimi kapalı cihaz da (ör. bilgisayardaki tarayıcı) hesaptaki alışkanlık özetini günceller: yoksa orada işaretlenen
+   alışkanlık için telefona "seni bekliyor" bildirimi giderdi. Yalnızca özet yazılır, abonelik ve ayarlar o cihazınkidir. */
+function queueNotif(){if(!fb||!me||!(nf().on||S.username))return;clearTimeout(nfT);nfT=setTimeout(notifSync,2500)}
 /* sunucunun "bugün bekleyen var mı" diye bakabilmesi için alışkanlıkların özeti: f = bekleyenlere girdiği ilk gün */
 function notifItems(){
   return allViews().filter(h=>!h.loading&&!h.mastered).map(h=>{
@@ -23,7 +25,8 @@ function notifItems(){
 }
 async function notifSync(extra){
   clearTimeout(nfT);
-  const n=nf();if(!n.on||!fb||!me)return;
+  const n=nf();if(!fb||!me)return;
+  if(!n.on){if(S.username)fb.updateDoc(fb.doc(db,'push',me),{items:notifItems(),upd:fb.serverTimestamp()}).catch(()=>{});return}
   let tz='Europe/Istanbul';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
   const {on,remind,time,morning,wait,all,social}=n;
   try{await fb.setDoc(fb.doc(db,'push',me),{on,remind,time,morning,wait,all,social,tz,items:notifItems(),upd:fb.serverTimestamp(),...(extra||{})},{merge:true})}

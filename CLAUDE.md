@@ -99,7 +99,10 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     Eşitleme: `mergeCloud` alışkanlık başına daha yeni değişeni alır (`h.mt`, `save()` içinde `stampHabits` değişen alışkanlığa yazar;
     mt yoksa toplamı fazla olan, eşitse bulut). Hesap belgesi açıkken canlı izlenir (`watchUser`); birleşim buluttakinden
     farklıysa geri gönderilir, aynıysa gönderilmez (cihazlar arası döngü olmasın). Eskiden genel `S.updated` kullanılıyordu,
-    açılıştaki kayıt onu hep yenilediği için öbür cihazın adım dozları (`sd`) kayboluyordu.
+    açılıştaki kayıt onu hep yenilediği için öbür cihazın adım dozları (`sd`) kayboluyordu. Karşılaştırma `cj` ile sıradan
+    bağımsız (Firestore alan sırasını korumaz; yoksa cihazlar birbirine durmadan yazardı), ayrıca `watchUser` dakikada en fazla
+    4 kez geri gönderir. `audit()` `save(true)` ile kaydeder ve `h.mt` yazmaz: günlerce açılmamış cihazın eski verisi, kaçırılan
+    gün yüzünden "yeni" sayılıp güncel seriyi ezmesin; bulut verisi gelince `audit()` yeniden çalışır.
   - `usernames/{ad}` → `{uid}`; `logins/{sha256('seri|ad|şifre')}` → giriş e-postası.
   - `groups/{gid}` ve `groups/{gid}/members/{uid}`.
   - `inbox/{uid}/items/{id}`: arkadaşlık isteği (`f_<gönderen>`), kabul (`a_<gönderen>`),
@@ -122,7 +125,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   istediği için vazgeçildi.
 - Ücretsiz plan sınırı: çağrı başına 10 ms işlemci süresi (beklemeler sayılmaz). Kullanıcı yüzlere çıkarsa ücretli plan gerekebilir.
 - VAPID anahtarlarını gönderici ilk çalışmada üretir: özel `secret/vapid` (istemciye kapalı), açık `meta/push.vapidPublic`.
-- İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır;
+- İstemci: ayarlar `S.notif`, abonelik + ayarlar + alışkanlık özeti (`notifItems`) `push/{uid}` belgesine yazılır
+  (bildirimi kapalı ama hesaplı cihaz yalnızca `items`'ı günceller: tarayıcıda işaretlenen için telefona bildirim gitmesin;
+  belge tek abonelik tutar, iki ana ekran uygulamasında açılırsa sonuncusu alır);
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
   ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti, hatırlatma;

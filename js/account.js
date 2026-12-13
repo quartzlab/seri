@@ -61,7 +61,7 @@ function watchUser(){
     const before=JSON.stringify(S.habits),need=mergeCloud(s.data());
     audit(); // gelen kayıtta kaçırılmış gün varsa
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-    if(JSON.stringify(S.habits)!==before)render();
+    if(JSON.stringify(S.habits)!==before){render();queueNotif()}
     /* güvenlik: bir hata yüzünden cihazlar birbirine durmadan yazmasın (dakikada en fazla 4 geri gönderim) */
     if(need){const n=Date.now();wuPush=wuPush.filter(x=>n-x<60e3);if(wuPush.length<4){wuPush.push(n);queuePush()}else console.warn('eşitleme döngüsü durduruldu')}
   },()=>{});
@@ -97,7 +97,7 @@ async function accountBoot(){
     /* bulut kaydı yoksa silme: bu cihazdaki verilerle yeniden oluşturulur */
     if(u.exists()){mergeCloud(u.data());audit()}
     acctReady=true;save();render();syncRecovery();pushNow();watchUser();
-  }catch(e){console.error('acct',e);acctReady=true}
+  }catch(e){console.error('acct',e);acctReady=true;watchUser()} // bağlantı yoksa da izle: gelince eşitlenir
 }
 /* hesabı ve serilerini buluttan sil */
 async function purgeAccount(expired){

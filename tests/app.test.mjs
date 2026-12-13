@@ -137,38 +137,26 @@ test('gün atlanınca bölüm baştan başlar', async () => {
   await p.done();
 });
 
-test('seri dondurma: 7 günde hak kazanılır, kaçırılan gün hakla korunur', async () => {
-  // kazanma ve geri alınca hakkın gitmesi
+test('seri dondurma yok: 7. günde hak verilmez, kaçırılan gün seriyi bozar, eski veri yok sayılır', async () => {
   let p = await open({ habits: [H({ progress: 6, streak: 6, lastDate: Y })] });
-  await p.click('[data-check]');
-  await p.waitForFunction(() => S.frz === 1);
-  await p.evaluate(() => closeModal('celebModal'));
-  await p.click('[data-undo]');
-  await p.waitForFunction(() => (S.frz || 0) === 0);
-  await p.done();
-  // dün kaçırıldı, 1 hak var: seri korunur, gün sayılmaz
-  p = await open({ frz: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(2) })] });
-  let h = await habit(p);
-  assert.equal(h.streak, 5); assert.equal(h.progress, 5); assert.equal(h.lastDate, Y); assert.deepEqual(h.frz, [Y]);
-  assert.equal(await p.evaluate(() => S.frz), 0);
-  await p.waitForTimeout(700);
-  assert.match(await p.$eval('#celebSheet', e => e.textContent), /Serin korundu/);
-  await p.evaluate(() => closeModal('celebModal'));
   await p.click('[data-check]'); await p.waitForFunction(t => S.habits[0].lastDate === t, T);
-  h = await habit(p); assert.equal(h.streak, 6); assert.equal(h.progress, 6);
+  assert.equal(await p.evaluate(() => S.frz), undefined);
+  assert.equal(await p.$('.sum [data-frzinfo]'), null, 'ana ekranda dondurma rozeti yok');
+  await p.evaluate(() => closeModal('celebModal'));
+  await p.done();
+  // eski sürümden kalan hak ve donmuş gün: dün kaçırıldı → seri bozulur, haritada buz günü yok
+  p = await open({ frz: 2, frzAt: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(2), history: [ago(3), ago(2)], frz: [ago(4)] })] });
+  const h = await habit(p);
+  assert.equal(h.streak, 0); assert.equal(h.progress, 0);
+  assert.equal(await p.evaluate(() => 'frz' in S || 'frzAt' in S), false);
   await p.evaluate(() => openDetail(S.habits[0].id));
-  assert.equal(await p.$$eval('#detailSheet .heat i.fz', x => x.length), 1);
-  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 3), ['İlk 12 hafta', 'Seri dondurma', 'Bölümler'], 'harita başlığın hemen altında');
+  assert.equal(await p.$$eval('#detailSheet .heat i.fz', x => x.length), 0);
+  assert.match(await p.$eval('#detailSheet', e => e.textContent), /^(?!.*[Dd]ondurma)/s);
+  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 2), ['İlk 12 hafta', 'Bölümler'], 'harita başlığın hemen altında');
   await p.done();
-  // iki gün kaçırıldı, 1 hak var: seri bozulur, hak harcanmaz
-  p = await open({ frz: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(3) })] });
-  h = await habit(p);
-  assert.equal(h.streak, 0); assert.equal(h.progress, 0); assert.equal(await p.evaluate(() => S.frz), 1);
-  await p.done();
-  // belirli günler (pzt, çar): çarşamba kaçırıldı, hak var → korunur
+  // belirli günler (pzt, çar): çarşamba kaçırıldı → seri bozulur
   p = await open({ frz: 2, habits: [H({ days: [1, 3], streak: 3, lastDate: ago(3) })] });
-  h = await habit(p);
-  assert.equal(h.streak, 3); assert.deepEqual(h.frz, [Y]); assert.equal(await p.evaluate(() => S.frz), 1);
+  assert.equal((await habit(p)).streak, 0);
   await p.done();
 });
 
@@ -422,7 +410,7 @@ test('hesap eşitleme: başka cihazda işaretlenen adım dozları gelir, yerelde
   // alan ve dizi sırası farklı gelse de aynı sayılır (Firestore kendi sırasıyla döndürür)
   assert.equal(await p.evaluate(() => {
     const srt = o => Object.fromEntries(Object.keys(o).sort().reverse().map(k => [k, o[k]]));
-    return mergeCloud({ habits: S.habits.map(({ undo, ...h }) => srt(h)).reverse(), groups: [...S.groups], friends: S.friends, gseen: S.gseen, grt: S.grt || {}, gone: S.gone || {}, frz: S.frz || 0 });
+    return mergeCloud({ habits: S.habits.map(({ undo, ...h }) => srt(h)).reverse(), groups: [...S.groups], friends: S.friends, gseen: S.gseen, grt: S.grt || {}, gone: S.gone || {} });
   }), false);
   // günlerce açılmamış cihaz: kaçırılan gün yüzünden kırılan eski kopya, öbür cihazdaki güncel seriyi ezmez
   const r2 = await p.evaluate(() => {

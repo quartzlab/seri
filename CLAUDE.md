@@ -60,7 +60,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
-  - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından dondurma, bölümler (ya da sıklık) ve
+  - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından bölümler (ya da sıklık) ve
     hatırlatma (grup detayında harita altta kalır: orada önce üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
     kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
@@ -69,12 +69,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Efsane toplam 40 gün). Kayıtta `progress` = bulunulan bölümde geçen gün; bölüm uzunluğu `sLen` (7, 7, 7, 19), ekranda
   gösterilen `cum(h)` ("12/14"). Bölüm atlama `stageUp(o)` (taşan ilerlemeyi sonraki bölüme aktarır; eski ölçüyle kaydedilmiş
   kayıtları da düzeltir). Bir gün atlanırsa bulunduğun bölüm baştan başlar (`audit()`; birikimli sayı önceki hedefe döner).
-- **Seri dondurma**: ortak hak havuzu `S.frz` (en fazla `FRZ_MAX` = 2; cihazlar arası `frz`/`frzAt`, en yeni geçerli).
-  Kişisel günlük ve belirli gün serilerinde (`canFrz`: grup ve aralıklı değil) `audit()` kaçırılan günleri (`missedDays`)
-  hakla kapatır: seri ve bölüm korunur, o gün sayılmaz, `lastDate` son kaçırılan güne çekilir, günler `h.frz`'ye yazılır
-  (haritada buz mavisi). Hak yetmezse seri bozulur, hak harcanmaz. Herhangi bir alışkanlık 7, 14, 21… gün/seans olunca
-  `earnFrz` 1 hak verir (undo'da `fe` işaretiyle geri alınır). Açılışta "Serin korundu" ekranı (`showFrozen`);
-  ana ekranda özet kartında ❄ rozeti, detayda "Seri dondurma" kartı.
+- **Seri dondurma yok** (eklenmişti, bilerek kaldırıldı): kaçırılan gün seriyi bozar. Eski kayıtlarda kalan `h.frz`, `h.undo.fe`
+  okunmaz; `S.frz`/`S.frzAt` `audit()`'te silinir, buluta yazılmaz.
 - **Aralıklı seri**: alışkanlıkta `every` (2–7). Kural: "en geç N günde bir"; erken yapmak sayılır ve süre
   o günden başlar, süre dolarsa seri sıfırlanır. Bölüm yok, "seans" sayılır. Yalnızca kişisel (grup değil),
   sıklık oluşturulurken seçilir, sonradan değişmez. Ana ekranda süresi dolmayanlar "Aralıklı" bölümünde,

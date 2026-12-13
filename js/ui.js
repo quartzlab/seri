@@ -295,10 +295,10 @@ const SUGS=[
   {e:'💪',n:'Spor',c:C_PE,days:[2,4,6]},{e:'🦷',n:'Diş ipi',c:C_MA},
   {e:'😴',n:'Erken uyu',c:C_MO},{e:'🚶',n:'Yürüyüş',c:C_YE},{e:'🥗',n:'Sağlıklı beslen',c:C_YE},
   {e:'📵',n:'Ekransız bir saat',c:C_PE},{e:'✍️',n:'Günlük yaz',c:C_SA},{e:'🗣️',n:'Yabancı dil',c:C_MA},
-  {e:'🙏',n:'Şükret',c:C_SA},{e:'🧹',n:'10 dakika toparla',c:C_OR},{e:'💊',n:'Vitamin al',c:C_OR},
+  {e:'🙏',n:'Şükret',c:C_SA},{e:'🧹',n:'10 dakika toparla',c:C_OR},{e:'💊',n:'Takviye al',c:C_OR,st:['Magnezyum','Çinko','B12']},
   {e:'🚭',n:'Sigarasız gün',c:C_PE},{e:'💰',n:'Harcamaları yaz',c:C_SA},{e:'🎸',n:'Enstrüman çal',c:C_MO},
 ];
-const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:'Her gün';
+const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:s.st?`${s.st.length} adım`:'Her gün';
 const trl=s=>s.toLocaleLowerCase('tr');
 const SGH=42;
 let sgList=[],sgIdx=0,sgUser=false,sgT=0;
@@ -324,7 +324,7 @@ function sgApply(i){
   const s=i?sgList[i-1]:null;
   if(s){
     $('#hName').value=s.n;addSel.preset=s.n;addSel.emoji=s.e;addSel.color=s.c;addSel.every=1;
-    addSel.days=s.days?[...s.days]:[];addSel.steps=s.k?[{id:uid(),n:s.sn||s.n,k:s.k,t:Array(s.k).fill('')}]:[];
+    addSel.days=s.days?[...s.days]:[];addSel.steps=s.k?[{id:uid(),n:s.sn||s.n,k:s.k,t:Array(s.k).fill('')}]:s.st?s.st.map(n=>({id:uid(),n,k:1,t:['']})):[];
   }else{
     if(addSel.preset&&$('#hName').value===addSel.preset)$('#hName').value='';
     addSel.preset=null;addSel.emoji='🌱';addSel.every=1;addSel.days=[];addSel.steps=[];

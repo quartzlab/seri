@@ -347,6 +347,13 @@ test('hazır alışkanlık silindiri: kaydırınca ve dokununca doldurur, yazın
   await p.click('#addBtn');
   const h = await habit(p);
   assert.deepEqual([h.name, h.emoji, h.days], ['Koşu', '🏃', [1, 3, 5]]);
+  // Takviye al: üç adım
+  await p.evaluate(() => openAdd()); await p.waitForTimeout(300);
+  await p.fill('#hName', 'takviye');
+  await p.click('#sgWheel [data-sg="1"]');
+  await p.waitForFunction(() => $('#hName').value === 'Takviye al');
+  assert.deepEqual(await p.evaluate(() => addSel.steps.map(x => x.n)), ['Magnezyum', 'Çinko', 'B12']);
+  await p.evaluate(() => closeModal('addModal'));
   // düzenlemede silindir yok
   await p.evaluate(id => openEdit(id), h.id);
   assert.equal(await p.isVisible('#sgBox'), false);

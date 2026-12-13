@@ -292,7 +292,7 @@ function openAdd(){
 const [C_OR,C_SA,C_YE,C_MA,C_MO,C_PE]=COLORS;
 const SUGS=[
   {e:'📚',n:'Kitap oku',c:C_OR},{e:'🏃',n:'Koşu',c:C_YE,days:[1,3,5]},{e:'💧',n:'Su iç',c:C_MA,k:6,sn:'Bir bardak su'},
-  {e:'🧘',n:'Meditasyon',c:C_MO},{e:'💪',n:'Spor',c:C_PE,days:[2,4,6]},{e:'🦷',n:'Diş ipi',c:C_MA},
+  {e:'💪',n:'Spor',c:C_PE,days:[2,4,6]},{e:'🦷',n:'Diş ipi',c:C_MA},
   {e:'😴',n:'Erken uyu',c:C_MO},{e:'🚶',n:'Yürüyüş',c:C_YE},{e:'🥗',n:'Sağlıklı beslen',c:C_YE},
   {e:'📵',n:'Ekransız bir saat',c:C_PE},{e:'✍️',n:'Günlük yaz',c:C_SA},{e:'🗣️',n:'Yabancı dil',c:C_MA},
   {e:'🙏',n:'Şükret',c:C_SA},{e:'🧹',n:'10 dakika toparla',c:C_OR},{e:'💊',n:'Vitamin al',c:C_OR},

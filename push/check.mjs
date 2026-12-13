@@ -11,7 +11,7 @@ initializeApp({ credential: cert(sa) });
 const db = getFirestore(), P = sa.project_id, now = Date.now();
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
-const ago = t => t ? `${Math.round((now - t) / 60e3)} dk önce` : 'yok';
+const ago = t => t ? `${Math.max(0, Math.round((Date.now() - t) / 60e3))} dk önce` : 'yok';
 const ms = v => v && v.toMillis ? v.toMillis() : typeof v === 'number' ? v : 0;
 
 // 1) Yazma döngüsü: hesap ve bildirim belgelerini 2 dakika canlı izle, belge başına yazma say
@@ -43,7 +43,7 @@ try {
 // 3) Bildirim Worker'ı
 console.log('\n== Bildirim Worker\'ı ==');
 const meta = (await db.doc('meta/push').get()).data() || {};
-ok(meta.wk && now - meta.wk < 5 * 60e3, `Worker son çalışma: ${ago(meta.wk)}`);
+ok(meta.wk && Date.now() - meta.wk < 5 * 60e3, `Worker son çalışma: ${ago(meta.wk)}`);
 ok(!!meta.vapidPublic, 'VAPID açık anahtarı var');
 ok((await db.doc('secret/vapid').get()).exists, 'VAPID özel anahtarı var');
 

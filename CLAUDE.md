@@ -33,6 +33,10 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   SW'ye `'refresh'` yollar (iOS'ta arka plandan dönüş sayfa yüklemez). Yeni SW devralınca (`controllerchange`) de aynısı. **Yeni bir JS/CSS dosyası
   eklersen `APP` listesine ve `index.html`'e ekle, `CACHE` adını artır** (eski önbelleği siler). Firebase SDK önbellekte saklanır.
 - `manifest.json`, ikonlar, `.nojekyll`.
+- **Denetim** (`.github/workflows/check.yml`, `push/check.mjs`; elle: `gh api -X POST repos/quartzlab/seri/actions/workflows/check.yml/dispatches -f ref=main`):
+  hesap/bildirim belgelerini 2 dk canlı izleyip yazma döngüsü arar, yayındaki kuralları depoyla karşılaştırır, Worker'ın son
+  çalışmasını ve VAPID anahtarlarını, belge boyutlarını denetler. Yalnızca sayı yazdırır (kişisel veri yok). Firestore kullanım
+  sayıları (Cloud Monitoring) ücretsiz planda kapalı; onlar Firebase konsolunda Firestore → Kullanım'da.
 - `firestore.rules`: Firestore güvenlik kuralları. `main`'e gelince `.github/workflows/rules.yml` (`node push/send.mjs --rules`)
   Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); birkaç dakikada yürürlüğe girer.
   `FIREBASE_SA` tanımlı değilse yüklenmez; o zaman metni Murat'a ver (konsol mobilde rahat düzenlenmiyor).

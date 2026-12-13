@@ -17,7 +17,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // dosyalar ya çalışma kopyasından ya da eski git sürümünden verilir
 function server() {
-  let mode = 'new';
+  let mode = 'new', extra = '';
   const srv = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/seri\//, '/');
     if (p.endsWith('/')) p += 'index.html';
@@ -25,12 +25,12 @@ function server() {
     try {
       body = mode === 'old'
         ? execFileSync('git', ['show', `${OLD_REF}:${p.slice(1)}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
-        : fs.readFileSync(path.join(ROOT, p));
+        : Buffer.concat([fs.readFileSync(path.join(ROOT, p)), Buffer.from(p === '/js/core.js' ? extra : '')]);
     } catch { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': 'max-age=600' });
     res.end(body);
   });
-  return new Promise(r => srv.listen(0, () => r({ srv, url: `http://localhost:${srv.address().port}/seri/`, set: m => { mode = m; } })));
+  return new Promise(r => srv.listen(0, () => r({ srv, url: `http://localhost:${srv.address().port}/seri/`, set: m => { mode = m; }, patch: x => { extra = x; } })));
 }
 
 async function boot(ctx, url) {
@@ -65,6 +65,9 @@ test('eski sürümden geçiş ve internetsiz açılış', async () => {
       await page.waitForTimeout(800);
       if (i < 2) await page.close();
     }
+    // yeni servis çalışanı devralınca sayfa kendini bir kez yenileyebilir: bitmesini bekle
+    await page.waitForTimeout(2000); await page.waitForLoadState();
+    await page.waitForFunction(() => typeof render === 'function' && document.querySelector('#main, #empty'));
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate(() => !!document.querySelector('script[src="js/core.js"]')), true, 'yeni yapı açıldı');
     assert.equal(await page.evaluate(() => S.habits[0].name), 'Kitap', 'veri korundu');
@@ -80,6 +83,29 @@ test('eski sürümden geçiş ve internetsiz açılış', async () => {
     assert.equal(await page.evaluate(() => S.habits[0].name), 'Kitap');
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'), true, 'stil yüklü');
     await ctx.setOffline(false);
+  } finally {
+    await browser.close(); srv.close();
+  }
+});
+
+test('yeni sürüm inince açık uygulama kendini yeniler', async () => {
+  const { srv, url, patch } = await server();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext();
+  await ctx.route(/firebase|googleapis|gstatic|workers\.dev/, r => r.abort());
+  try {
+    let { page } = await boot(ctx, url);
+    assert.equal(await waitSW(page), true);
+    await page.waitForTimeout(800);
+    await page.close();
+    // yayına yeni sürüm çıkar: tek açılışta (önbellekteki eski sürümle açılıp) kendiliğinden yenisine geçer
+    patch('\nwindow.VER=2;');
+    ({ page } = await boot(ctx, url));
+    await page.waitForFunction(() => window.VER === 2, null, { timeout: 8000 });
+    // değişiklik yoksa yeniden yüklenmez
+    await page.evaluate(() => { window.KEEP = 1; });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.KEEP), 1);
   } finally {
     await browser.close(); srv.close();
   }

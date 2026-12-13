@@ -1,4 +1,5 @@
-// Seri servis çalışanı: önce önbellek (anında açılış), yeni sürüm arka planda iner ve bir sonraki açılışta görünür.
+// Seri servis çalışanı: önce önbellek (anında açılış), yeni sürüm arka planda iner; inince açık sayfalara
+// {type:'updated'} gönderilir, sayfa uygun anda kendini yeniler (main.js).
 // Uygulama dosyaları (APP) birlikte güncellenir: hepsi başarıyla indirilmeden önbellekteki sürüm değişmez,
 // böylece yeni index.html eski bir betikle (ya da tersi) karışmaz.
 const CACHE = 'seri-v4';
@@ -27,12 +28,20 @@ function refreshApp() {
     .then(async res => {
       if (!res.every(r => r.ok)) return;
       const c = await caches.open(CACHE);
+      const news = await Promise.all(res.map(r => r.clone().text()));
+      const olds = await Promise.all(APP.map(u => c.match(u).then(m => m ? m.text() : null)));
+      if (news.every((t, i) => t === olds[i])) return;
       await Promise.all(res.map((r, i) => c.put(APP[i], r)));
+      const cs = await self.clients.matchAll({ type: 'window' });
+      cs.forEach(cl => cl.postMessage({ type: 'updated' }));
     })
     .catch(() => {})
     .finally(() => { refreshing = null; });
   return refreshing;
 }
+
+// ana ekran uygulaması arka plandan öne gelince sayfa yeniden yüklenmez: sayfa ister (main.js)
+self.addEventListener('message', e => { if (e.data === 'refresh') e.waitUntil(refreshApp()); });
 
 self.addEventListener('fetch', e => {
   const req = e.request;

@@ -26,7 +26,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   → `social` → `account` → `ui` (çizim, adımlar, eylemler, pencereler) → `main` (olaylar, açılış).
   Bir dosyanın en üst düzeyde çalışan kodu yalnızca kendinden önceki dosyalara dayanabilir.
 - `sw.js`: servis çalışanı. **Önce önbellek**; uygulama dosyaları (`APP` listesi) her açılışta arka planda **birlikte**
-  tazelenir (hepsi inmeden önbellek değişmez) → güncellemeler bir sonraki açılışta görünür. **Yeni bir JS/CSS dosyası
+  tazelenir (hepsi inmeden önbellek değişmez). Bir dosya değiştiyse sayfalara `{type:'updated'}` gider; `main.js` kullanıcı
+  henüz dokunmadıysa ve pencere açık değilse hemen yeniler, yoksa bir sonraki öne gelişte (`applyUpd`). Öne gelişte sayfa
+  SW'ye `'refresh'` yollar (iOS'ta arka plandan dönüş sayfa yüklemez). Yeni SW devralınca (`controllerchange`) de aynısı. **Yeni bir JS/CSS dosyası
   eklersen `APP` listesine ve `index.html`'e ekle, `CACHE` adını artır** (eski önbelleği siler). Firebase SDK önbellekte saklanır.
 - `manifest.json`, ikonlar, `.nojekyll`.
 - `firestore.rules`: Firestore güvenlik kuralları. `main`'e gelince `.github/workflows/rules.yml` (`node push/send.mjs --rules`)

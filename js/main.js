@@ -166,3 +166,18 @@ addEventListener('pagehide',()=>pushNow());
 audit();save();render();initCloud();
 try{const m=sessionStorage.getItem('seri-msg');if(m){sessionStorage.removeItem('seri-msg');setTimeout(()=>toast(m),500)}}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* güncelleme: servis çalışanı yeni sürümü indirince haber verir. Kullanıcı henüz bir şeye dokunmadıysa hemen,
+   dokunduysa uygulama bir sonraki öne gelişinde yenilenir (yarım iş kaybolmasın). */
+let updReady=false,touched=false;
+function applyUpd(){if(updReady&&!touched&&!document.querySelector('.modal.open')){pushNow();location.reload()}}
+if('serviceWorker' in navigator){
+  const sw=navigator.serviceWorker,had=!!sw.controller;
+  addEventListener('pointerdown',()=>{touched=true},{capture:true,passive:true});
+  sw.addEventListener('message',e=>{if(e.data&&e.data.type==='updated'){updReady=true;applyUpd()}});
+  sw.addEventListener('controllerchange',()=>{if(had){updReady=true;applyUpd()}}); // yeni servis çalışanı devraldı
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)return;
+    if(updReady){touched=false;applyUpd();return}
+    touched=false;if(sw.controller)sw.controller.postMessage('refresh');
+  });
+}

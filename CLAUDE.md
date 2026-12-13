@@ -96,6 +96,10 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Koleksiyonlar:
   - `users/{uid}`: kayıtlı kullanıcının alışkanlıkları, grupları, `friends`, `gone` (silinen/ayrılınan işaretleri:
     pozitif zaman = silindi, negatif = geri eklendi; cihazlar arası en yenisi geçerli).
+    Eşitleme: `mergeCloud` alışkanlık başına daha yeni değişeni alır (`h.mt`, `save()` içinde `stampHabits` değişen alışkanlığa yazar;
+    mt yoksa toplamı fazla olan, eşitse bulut). Hesap belgesi açıkken canlı izlenir (`watchUser`); birleşim buluttakinden
+    farklıysa geri gönderilir, aynıysa gönderilmez (cihazlar arası döngü olmasın). Eskiden genel `S.updated` kullanılıyordu,
+    açılıştaki kayıt onu hep yenilediği için öbür cihazın adım dozları (`sd`) kayboluyordu.
   - `usernames/{ad}` → `{uid}`; `logins/{sha256('seri|ad|şifre')}` → giriş e-postası.
   - `groups/{gid}` ve `groups/{gid}/members/{uid}`.
   - `inbox/{uid}/items/{id}`: arkadaşlık isteği (`f_<gönderen>`), kabul (`a_<gönderen>`),

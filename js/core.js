@@ -62,7 +62,15 @@ function load(){
 /* silinen alışkanlıkları ve ayrılınan grupları hatırla: hesap eşitlenirken geri gelmesinler */
 function markGone(k){S.gone=S.gone||{};S.gone[k]=Date.now()}
 function unGone(k){S.gone=S.gone||{};S.gone[k]=-Date.now()}
-function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush();queueNotif()}
+/* alışkanlık başına değişiklik zamanı (h.mt): cihazlar arası eşitlemede hangi sürümün yeni olduğunu bu belirler.
+   save() her alışkanlığın son kaydedilen halini hatırlar, değişene şimdiki zamanı yazar. rec: yalnızca hatırla (buluttan gelen). */
+let hSnap=null;
+function stampHabits(rec){
+  const m=new Map(),now=Date.now();
+  S.habits.forEach(h=>{const {mt,undo,...r}=h,j=JSON.stringify(r);if(!rec&&hSnap&&hSnap.get(h.id)!==j)h.mt=now;m.set(h.id,j)});
+  hSnap=m;
+}
+function save(){stampHabits();S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush();queueNotif()}
 const find=id=>S.habits.find(h=>h.id===id);
 
 function addXP(n){

@@ -31,7 +31,9 @@ function mergeCloud(c){
   Object.keys(gone).forEach(k=>{if(Math.abs(gone[k])<old)delete gone[k]});
   S.gone=gone;
   const byId=new Map(S.habits.map(h=>[h.id,h]));
-  (c.habits||[]).forEach(h=>{const l=byId.get(h.id);if(!l||(h.total||0)>(l.total||0)||((h.total||0)===(l.total||0)&&(c.updated||0)>(S.updated||0)))byId.set(h.id,h)});
+  /* her alışkanlıkta daha yeni değişen kazanır (h.mt). Eski kayıtlarda mt yoksa: toplamı fazla olan, eşitse bulut */
+  const newer=(h,l)=>h.mt&&l.mt?h.mt>l.mt:(h.total||0)!==(l.total||0)?(h.total||0)>(l.total||0):!(l.mt&&l.mt>(c.updated||0));
+  (c.habits||[]).forEach(h=>{const l=byId.get(h.id);if(!l||newer(h,l))byId.set(h.id,h)});
   S.habits=[...byId.values()].filter(h=>!(gone[h.id]>0));
   S.groups=[...new Set([...(c.groups||[]),...S.groups])].filter(g=>!(gone['g:'+g]>0));
   const fr={...(c.friends||{}),...(S.friends||{})};Object.keys(fr).forEach(u=>{if(gone['f:'+u]>0)delete fr[u]});S.friends=fr;
@@ -41,7 +43,25 @@ function mergeCloud(c){
   S.nick=c.nick||S.nick;
   S.loginKey=c.loginKey||S.loginKey;
   S.recoveryPending=c.recoveryPending||S.recoveryPending||null;
+  stampHabits(true);
+  /* bu cihazda bulutta olmayan bir şey kaldıysa gönderilmeli */
+  const pick=o=>JSON.stringify([(o.habits||[]).map(({undo,...h})=>h),o.groups||[],o.friends||{},o.gseen||{},o.grt||{},o.gone||{},o.frz||0]);
+  return pick(S)!==pick(c);
 }
+/* hesap belgesini canlı izle: başka cihazdaki işaretler (adım dozları dahil) uygulama açıkken de gelir */
+let userOff=null;
+function watchUser(){
+  if(userOff)userOff();userOff=null;
+  if(!S.username||!fb)return;
+  userOff=fb.onSnapshot(uRef(),s=>{
+    if(s.metadata.hasPendingWrites||!s.exists()||!S.username)return;
+    const before=JSON.stringify(S.habits),need=mergeCloud(s.data());
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(JSON.stringify(S.habits)!==before)render();
+    if(need)queuePush();
+  },()=>{});
+}
+function unwatchUser(){if(userOff)userOff();userOff=null}
 /* kurtarma e-postası doğrulandıysa giriş eşlemesini güncelle */
 async function syncRecovery(){
   const em=auth.currentUser&&auth.currentUser.email;
@@ -70,12 +90,12 @@ async function accountBoot(){
     if(u instanceof Error||!u.exists){throw u}
     /* bulut kaydı yoksa silme: bu cihazdaki verilerle yeniden oluşturulur */
     if(u.exists())mergeCloud(u.data());
-    acctReady=true;save();render();syncRecovery();pushNow();
+    acctReady=true;save();render();syncRecovery();pushNow();watchUser();
   }catch(e){console.error('acct',e);acctReady=true}
 }
 /* hesabı ve serilerini buluttan sil */
 async function purgeAccount(expired){
-  const name=S.username;
+  const name=S.username;unwatchUser();
   await Promise.all(S.groups.map(gid=>fb.deleteDoc(mRef(gid)).catch(()=>{})));
   await fb.deleteDoc(uRef()).catch(()=>{});
   await fb.getDocs(inRef(me)).then(qs=>Promise.all(qs.docs.map(d=>fb.deleteDoc(d.ref)))).catch(()=>{});
@@ -124,7 +144,7 @@ async function register(name,pw){
   catch(e){await fb.deleteDoc(ref).catch(()=>{});throw e}
   S.username=name;S.nick=S.nick||name;S.updated=Date.now();acctReady=true;
   await writeLogin(pw);
-  save();await pushNow();startInbox();
+  save();await pushNow();startInbox();watchUser();
   freshPw=pw;setTimeout(()=>{freshPw=null},10*60e3);
 }
 async function login(id,pw){
@@ -154,7 +174,7 @@ async function login(id,pw){
   if(!isFake(cred.user.email))S.recoveryPending=null;
   await writeLogin(pw);
   save();await pushNow();touch();
-  S.groups.forEach(watch);render();startInbox();
+  S.groups.forEach(watch);render();startInbox();watchUser();
 }
 async function addRecovery(email,pw){
   const cu=auth.currentUser;
@@ -170,7 +190,7 @@ async function sendReset(email){
   await authM.sendPasswordResetEmail(auth,email);
 }
 async function logout(){
-  await pushNow();
+  await pushNow();unwatchUser();
   try{await authM.signOut(auth)}catch(e){}
   wipeLocal('Çıkış yaptın. Serilerin hesabında duruyor.');
 }

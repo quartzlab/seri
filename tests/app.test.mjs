@@ -391,3 +391,25 @@ test('ana ekrana ekle: iPhone adımlar, Android Chrome yükleme penceresi', asyn
   assert.match(await p.textContent('#toast'), /ana ekrana eklendi/);
   await p.done();
 });
+
+test('hesap eşitleme: başka cihazda işaretlenen adım dozları gelir, yerelde yeni olan korunur', async () => {
+  const st = [{ id: 's1', n: 'Magnezyum', k: 1, t: [''] }, { id: 's2', n: 'Çinko', k: 1, t: [''] }];
+  const p = await open({ habits: [
+    { id: 'a', name: 'Takviye al', emoji: '💊', color: '#f90', steps: st, total: 3, streak: 3, stageIdx: 0, progress: 3, history: [], lastDate: '2026-12-09' },
+    { id: 'b', name: 'Kitap', emoji: '📚', color: '#f90', total: 5, streak: 5, stageIdx: 0, progress: 5, history: [], lastDate: '2026-12-09' },
+  ] });
+  const r = await p.evaluate(() => {
+    save(); // açılıştaki kayıt: S.updated şimdi, ama alışkanlıklar değişmedi
+    const cloud = JSON.parse(JSON.stringify({ habits: S.habits, groups: [], updated: Date.now() - 60e3 }));
+    // telefonda bir doz işaretlendi (bulutta, daha yeni), bu cihazda Kitap'a not düşüldü (yerelde, daha yeni)
+    cloud.habits[0].sd = { date: '2026-12-10', c: { s1: 1 } }; cloud.habits[0].mt = Date.now() - 30e3;
+    find('b').name = 'Kitap oku'; save();
+    const need = mergeCloud(cloud);
+    return { sd: find('a').sd, b: find('b').name, need, again: mergeCloud(JSON.parse(JSON.stringify({ ...cloud, habits: S.habits }))) };
+  });
+  assert.deepEqual(r.sd, { date: '2026-12-10', c: { s1: 1 } }, 'telefondaki doz geldi');
+  assert.equal(r.b, 'Kitap oku', 'yerelde yeni olan korundu');
+  assert.equal(r.need, true, 'yereldeki fark buluta gönderilir');
+  assert.equal(r.again, false, 'aynıysa yeniden gönderilmez (cihazlar arası döngü yok)');
+  await p.done();
+});

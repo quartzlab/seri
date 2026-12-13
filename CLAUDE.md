@@ -15,6 +15,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - `app.test.mjs`: tarayıcıda ana akışlar (Firebase engelli, tarih sabit 10.12.2026). `S`, `render()`, `openAdd()` gibi
     global fonksiyonlarla durum kurulur. `send.test.mjs`: bildirim mantığı, sahte veritabanıyla. `worker.test.mjs`: Worker
     (şifreleme web-push çözücüsüyle, Firestore REST bağdaştırıcısı, /ping ve cron uçtan uca sahte sunucuyla).
+    Testlerde sayfa yenileme (`reload`) yerine kaydedilen durumla yeni sayfa aç: yük altında Chromium `localStorage`'ı
+    yenilemeden önce yazmayabiliyor (kalıcılık testi bu yüzden kararsızdı). `app.test.mjs`, Worker'a giden `/ping`
+    isteklerini engelleyip `globalThis.PINGS`'e kaydeder.
     `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş ve internetsiz açılış.
 
 ## Yapı
@@ -124,4 +127,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı
   ya da telefondan konsol gerekir.
+- Cloudflare paneli ve API'si de bulut oturumundan kapalı; Worker'ın çalıştığı `meta/push.wk` ile (Worker yayını iş akışı
+  bunu yazdırır) ya da Murat'ın panelinden kontrol edilir.
+- CSS sınıf adlarında çakışmaya dikkat: `.row` (ana ekran satırı) ve `.hint` (hesap ekranı) başka işte kullanılıyor.
 - Kimlik, doğrulama kodu, şifre gibi alanlara değer girme; bu adımları kullanıcıya bırak.

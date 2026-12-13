@@ -1,7 +1,7 @@
 // Sağlık denetimi (GitHub Actions, "Denetim" iş akışı). Yalnızca sayı ve zaman yazdırır: kullanıcı kimliği, adı,
 // alışkanlık adı gibi kişisel veri yazdırmaz. Yazma döngüsü (canlı izleme), kurallar, Worker, belge özetleri.
 import { initializeApp, cert } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getSecurityRules } from 'firebase-admin/security-rules';
 import { readFile } from 'node:fs/promises';
 
@@ -101,6 +101,10 @@ await keys('groups', db.collection('groups'));
 await keys('members', db.collectionGroup('members'));
 await keys('push', db.collection('push'));
 await keys('usernames', db.collection('usernames'));
+// kullanıcı adı belgesi herkese açık: eski kayıtlarda kalan e-posta alanı silinir (uygulama da siler)
+let mail = 0;
+for (const d of (await db.collection('usernames').get()).docs) if ('email' in d.data()) { await d.ref.update({ email: FieldValue.delete() }); mail++; }
+console.log(`kullanıcı adı belgelerinden silinen eski e-posta alanı: ${mail}`);
 const lg = (await db.collection('logins').count().get()).data().count;
 console.log(`eski giriş eşlemesi (logins): ${lg} belge (uygulama açılınca silinir)`);
 

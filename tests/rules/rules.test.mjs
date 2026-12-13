@@ -46,6 +46,13 @@ test('uygulamanın kendi yazımları geçer', async () => {
   await assertSucceeds(updateDoc(doc(b, 'usernames/ayse'), { email: deleteField() }));
   await assertSucceeds(getDoc(doc(x, 'usernames/murat')));
   await assertSucceeds(deleteDoc(doc(a, 'logins/' + 'a'.repeat(64))));
+  // bildirim ayarları (notifSync), özet güncellemesi, kapatma
+  const items = [{ id: 'h1', n: 'Kitap', e: '📘', l: null, s: 0, k: 'd', f: '0' }, { id: G, n: 'Koşu', e: '🏃', l: T, s: 2, k: 'd', g: G, sh: true, f: T }];
+  await assertSucceeds(setDoc(doc(a, 'push/A'), { on: true, remind: true, time: '21:00', morning: true, wait: true, all: true, social: true, tz: 'Europe/Istanbul', items, upd: serverTimestamp(), sub: { endpoint: 'https://web.push.apple.com/x', keys: { p256dh: 'k', auth: 'a' } } }, { merge: true }));
+  await assertSucceeds(updateDoc(doc(a, 'push/A'), { items, upd: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(a, 'push/A')));
+  // kimlik yenilenince üyeliği taşıma (reclaim)
+  await assertSucceeds(setDoc(doc(x, `groups/${G}/members/X`), { ...mem({ nick: 'x' }), prev: 'Y' }));
 });
 
 test('saldırılar reddedilir', async () => {
@@ -69,6 +76,12 @@ test('saldırılar reddedilir', async () => {
   await assertFails(getDoc(doc(x, 'push/A')));
   await assertFails(getDoc(doc(x, 'secret/vapid')));
   await assertFails(getDoc(doc(x, 'inbox/A/items/a_B')));
+  // sunucunun her dakika okuduğu belgelere fazladan alan ya da aşırı büyük özet yazılamaz
+  await assertFails(setDoc(doc(x, 'groups/CopGrup123'), { name: 'K', emoji: '💧', color: '#0A84FF', mode: 'solo', createdBy: 'X', created: T, stageIdx: 0, progress: 0, lastDate: null, streak: 0, best: 0, breaks: 0, mastered: false, cop: 'x'.repeat(1000) }));
+  await assertFails(updateDoc(doc(a, `groups/${G}/members/A`), { cop: 'x' }));
+  await assertFails(setDoc(doc(x, 'push/X'), { on: true, cop: 'x' }));
+  await assertFails(setDoc(doc(x, 'push/X'), { on: true, items: Array.from({ length: 201 }, (_, i) => ({ id: 'h' + i })) }));
+  await assertFails(setDoc(doc(x, 'push/A'), { on: true }));
   // giriş eşlemesiyle şifre denenemez, kullanıcı adı belgesine başka bilgi yazılamaz
   await assertFails(getDoc(doc(x, 'logins/' + 'b'.repeat(64))));
   await assertFails(setDoc(doc(x, 'logins/' + 'c'.repeat(64)), { uid: 'X', email: 'x@users.seri.app' }));

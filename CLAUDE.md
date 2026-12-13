@@ -37,7 +37,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - `manifest.json`, ikonlar, `.nojekyll`.
 - **Denetim** (`.github/workflows/check.yml`, `push/check.mjs`; elle: `gh api -X POST repos/quartzlab/seri/actions/workflows/check.yml/dispatches -f ref=main`):
   hesap/bildirim belgelerini 2 dk canlı izleyip yazma döngüsü arar, yayındaki kuralları depoyla karşılaştırır, Worker'ın son
-  çalışmasını ve VAPID anahtarlarını, belge boyutlarını denetler. Yalnızca sayı yazdırır (kişisel veri yok). Firestore kullanım
+  çalışmasını ve VAPID anahtarlarını, belge boyutlarını ve alan adlarını denetler; kullanıcı adı belgelerinde kalan eski e-posta
+  alanını siler. Yalnızca sayı ve alan adı yazdırır (kişisel veri yok). Firestore kullanım
   sayıları (Cloud Monitoring) ücretsiz planda kapalı; onlar Firebase konsolunda Firestore → Kullanım'da.
 - `firestore.rules`: Firestore güvenlik kuralları. `main`'e gelince `.github/workflows/rules.yml` (`node push/send.mjs --rules`)
   Firebase'dekiyle karşılaştırır, farklıysa yayınlar (Murat onayladı); birkaç dakikada yürürlüğe girer.
@@ -157,7 +158,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Bu alanları HTML'e yeni yerlerde basarken de bu süzülmüş halini kullan; metinler her zaman `esc()`.
 - Kurallar aynı türleri zorlar (`stageOk`, renk deseni); gelen kutusunda belge kimliği türe ve gönderene bağlı,
   istek/kabul/davette gönderen adı gönderenin kullanıcı adı olmalı (`ownsName`), kabul ancak karşı taraf istek gönderdiyse,
-  zaman sunucu saati.
+  zaman sunucu saati. Grup, üyelik, bildirim ve kullanıcı adı belgelerine yalnızca listelenen alanlar yazılabilir
+  (`keys().hasOnly`): yeni bir alan eklersen kurala da ekle, yoksa yazım reddedilir (Denetim'deki "Belge alanları" yardımcı olur).
 - Depo herkese açık; iş akışı kayıtları da. Kayıtlara kişisel veri (kullanıcı adı, alışkanlık, abonelik) yazdırma.
   Bu dosyaya, gönderim iletilerine ve kayıtlara düzeltilmemiş güvenlik açığı yazma (saldırgana yol gösterir); onları
   Murat'a sohbette söyle.

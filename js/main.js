@@ -74,14 +74,21 @@ emo.addEventListener('input',()=>{
   else if(gs.length>3)toast('En fazla 3 emoji ekleyebilirsin');
   const v=gs.slice(0,3).join('');
   if(emo.value!==v)emo.value=v;
-  addSel.emoji=v;drawPreview();
+  addSel.emoji=v;addSel.emoSet=true;drawPreview();
 });
 emo.addEventListener('focus',()=>$('#emoHint').classList.add('on'));
 emo.addEventListener('blur',()=>$('#emoHint').classList.remove('on'));
 emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hName').focus()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
 /* hazır alışkanlık silindiri */
-$('#hName').addEventListener('input',()=>{if(addSel.preset&&$('#hName').value!==addSel.preset){addSel.preset=null;sgIdx=0}drawSg()});
+$('#hName').addEventListener('input',()=>{
+  if(addSel.preset&&$('#hName').value!==addSel.preset){
+    // açılışta kendiliğinden seçilen öneri: kullanıcı kendi adını yazınca onun sıklık/simge/adımları da gider
+    if(addSel.auto){const v=$('#hName').value,e=addSel.emoji;sgApply(0);$('#hName').value=v;if(addSel.emoSet){addSel.emoji=e;drawPickers()}}
+    addSel.preset=null;sgIdx=0;
+  }
+  drawSg();
+});
 (()=>{
   const w=$('#sgWheel'),user=()=>{sgUser=true};
   ['touchstart','pointerdown','wheel'].forEach(t=>w.addEventListener(t,user,{passive:true}));

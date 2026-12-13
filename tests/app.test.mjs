@@ -52,7 +52,7 @@ test('yeni alışkanlık formdan eklenir', async () => {
   await p.focus('#emoInp');
   assert.equal(await p.evaluate(() => $('#emoHint').classList.contains('on')), true, 'simgeye dokununca belirir');
   await p.fill('#emoInp', '🏃');
-  await p.fill('#hName', 'Koşu');
+  await p.fill('#hName', 'Akşam koşusu');
   assert.equal(await p.evaluate(() => $('#emoHint').classList.contains('on')), false, 'ada geçince kaybolur');
   // renk: işaret düğmesi menüyü açar, seçilen renk düğmeye ve alışkanlığa geçer
   assert.equal(await p.isVisible('#cPop'), false);
@@ -66,9 +66,10 @@ test('yeni alışkanlık formdan eklenir', async () => {
   assert.equal(await p.isVisible('#cPop'), false, 'dışarı dokununca kapanır');
   await p.click('#addBtn');
   const h = await habit(p);
-  assert.equal(h.name, 'Koşu');
+  assert.equal(h.name, 'Akşam koşusu');
   assert.equal(h.emoji, '🏃');
   assert.equal(h.color, red);
+  assert.equal(h.days, undefined, 'açılıştaki Koşu önerisinin günleri kalmaz');
   assert.deepEqual(await sections(p), ['Yapılacak']);
   await p.done();
 });
@@ -320,7 +321,12 @@ test('hazır alışkanlık silindiri: kaydırınca ve dokununca doldurur, yazın
   await p.waitForTimeout(400);
   assert.equal(await p.isVisible('#sgBox'), true);
   assert.equal(await p.$$eval('#sgWheel .it', x => x.length), await p.evaluate(() => SUGS.length + 1));
-  assert.equal(await p.inputValue('#hName'), '', 'açılışta ad boş');
+  // açılışta Koşu ortada ve dolu; kendi adını yazınca Koşu'nun günleri ve simgesi gider
+  assert.equal(await p.inputValue('#hName'), 'Koşu', 'açılışta Koşu seçili');
+  assert.equal(await p.evaluate(() => Math.round($('#sgWheel').scrollTop / SGH)), 2);
+  await p.fill('#hName', 'Yüzme');
+  assert.deepEqual(await p.evaluate(() => [addSel.emoji, addSel.days.length, addSel.preset]), ['🌱', 0, null]);
+  await p.fill('#hName', '');
   // kullanıcı kaydırır: Su iç (3. öneri) ortada durur
   await p.evaluate(() => { sgUser = true; $('#sgWheel').scrollTop = 3 * SGH; });
   await p.waitForFunction(() => $('#hName').value === 'Su iç');

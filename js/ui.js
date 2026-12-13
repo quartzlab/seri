@@ -282,9 +282,9 @@ function openAdd(){
   addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];addSel.inv=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
-  addSel.preset=null;sgIdx=0;sgUser=false;
+  addSel.preset=null;addSel.emoSet=false;sgIdx=0;sgUser=false;
   drawPickers();drawKind();cPop(false);
-  openModal('addModal');drawSg();sgHint();
+  openModal('addModal');sgList=SUGS;sgApply(SG0);addSel.auto=true;drawSg();sgHint();
 }
 /* ---------- hazır alışkanlıklar: yeni eklemede silindir ----------
    Ortada duran öneri (kullanıcı kaydırdıysa ya da dokunduysa) ad, simge, renk, sıklık ve adımları doldurur.
@@ -300,7 +300,7 @@ const SUGS=[
 ];
 const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:s.st?`${s.st.length} adım`:'Her gün';
 const trl=s=>s.toLocaleLowerCase('tr');
-const SGH=42;
+const SGH=42,SG0=2; // açılışta ortada duran öneri (Koşu): üstü boş görünmesin
 let sgList=[],sgIdx=0,sgUser=false,sgT=0;
 function drawSg(){
   const box=$('#sgBox'),w=$('#sgWheel'),v=$('#hName').value.trim(),q=trl(v);
@@ -320,7 +320,7 @@ function sgPaint(){
   });
 }
 function sgApply(i){
-  sgUser=false;if(i===sgIdx)return;sgIdx=i;
+  sgUser=false;addSel.auto=false;if(i===sgIdx)return;sgIdx=i;
   const s=i?sgList[i-1]:null;
   if(s){
     $('#hName').value=s.n;addSel.preset=s.n;addSel.emoji=s.e;addSel.color=s.c;addSel.every=1;
@@ -336,7 +336,8 @@ function sgHint(){ // ilk birkaç açılışta silindir hafifçe dönüp geri ge
   const n=+(localStorage.getItem('seri-sghint')||0);if(n>=3||addSel.editId)return;
   localStorage.setItem('seri-sghint',n+1);
   const w=$('#sgWheel');
-  setTimeout(()=>{if(sgUser||sgIdx)return;w.scrollTo({top:SGH*1.4,behavior:'smooth'});setTimeout(()=>{if(!sgUser&&!sgIdx)w.scrollTo({top:0,behavior:'smooth'})},520)},650);
+  const ok=()=>!sgUser&&sgIdx===SG0;
+  setTimeout(()=>{if(!ok())return;w.scrollTo({top:SGH*(SG0+1.4),behavior:'smooth'});setTimeout(()=>{if(ok())w.scrollTo({top:SG0*SGH,behavior:'smooth'})},520)},650);
 }
 function cPop(o){$('#cPop').hidden=!o;$('#cBtn').setAttribute('aria-expanded',o)}
 function openEdit(id){

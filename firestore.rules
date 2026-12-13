@@ -30,18 +30,18 @@ service cloud.firestore {
     match /usernames/{name} {
       allow get: if signedIn();
       allow create: if signedIn() && name.matches('^[a-z0-9_.]{3,20}$')
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'seen']);
+      // Herkese açık belge: yalnızca kimlik ve son görülme (eski kayıtlardaki e-posta alanı ancak silinebilir)
       allow update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && resource.data.uid == request.auth.uid;
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'email'])
+        && !('email' in request.resource.data && (!('email' in resource.data) || request.resource.data.email != resource.data.email));
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Giriş eşlemesi: belge kimliği SHA-256(kullanıcı adı + şifre); listelenemez, yalnızca anahtarı bilen okur
+    // Eski giriş eşlemesi (kullanımdan kalktı): kimse okuyamaz ya da yazamaz; sahibi silebilir
     match /logins/{key} {
-      allow get: if signedIn();
-      allow create: if signedIn() && key.size() == 64 && request.resource.data.uid == request.auth.uid;
-      allow update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 

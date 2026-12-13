@@ -5,14 +5,14 @@ const NAME_RE=/^[a-z0-9_.]{3,20}$/;
 const MAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const uRef=()=>fb.doc(db,'users',me);
 const nRef=n=>fb.doc(db,'usernames',n);
-const lRef=k=>fb.doc(db,'logins',k);
+const lRef=k=>fb.doc(db,'logins',k); // eski giriş eşlemesi: yalnızca silmek için
 const ms=v=>v&&v.toMillis?v.toMillis():0;
 /* hareketsizlik nedeniyle silme kaldırıldı: hiçbir kayıt eskimiş sayılmaz */
 const isStale=()=>false;
 const isFake=e=>!e||/@users\.seri\.app$/i.test(e);
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-/* giriş eşlemesi: e-posta, kullanıcı adı + şifreden üretilen anahtarın altında durur; adı bilen biri e-postayı göremez */
-const loginKey=async(name,pw)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seri|'+name+'|'+pw)));
+/* kullanıcı adıyla giriş: Firebase'in kendi e-posta/şifre girişi (deneme sınırı onda). Kurtarma e-postası doğrulanan hesap
+   e-postasıyla girer (Firebase hesabın e-postasını değiştirir; ad -> e-posta eşlemesi bilerek tutulmuyor) */
+const fakeMail=uid=>`${String(uid).toLowerCase()}@users.seri.app`;
 let acctReady=false,pushT=null,freshPw=null;
 
 function queuePush(){if(!S.username||!acctReady||!fb)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}
@@ -20,7 +20,7 @@ async function pushNow(){
   clearTimeout(pushT);
   if(!S.username||!acctReady||!fb)return;
   try{
-    await fb.setDoc(uRef(),{username:S.username,loginKey:S.loginKey||null,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},grt:S.grt||{},gone:S.gone||{},friends:S.friends||{},frz:S.frz||0,frzAt:S.frzAt||0,updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
+    await fb.setDoc(uRef(),{username:S.username,recoveryPending:S.recoveryPending||null,habits:S.habits.map(({undo,...h})=>h),groups:S.groups,nick:S.nick||S.username,gseen:S.gseen||{},grt:S.grt||{},gone:S.gone||{},friends:S.friends||{},frz:S.frz||0,frzAt:S.frzAt||0,updated:S.updated||Date.now(),seen:fb.serverTimestamp()});
   }catch(e){console.error('push',e)}
 }
 function mergeCloud(c){
@@ -41,7 +41,7 @@ function mergeCloud(c){
   S.grt={...(c.grt||{}),...(S.grt||{})};
   if((c.frzAt||0)>(S.frzAt||0)){S.frz=c.frz||0;S.frzAt=c.frzAt}
   S.nick=c.nick||S.nick;
-  S.loginKey=c.loginKey||S.loginKey;
+  if(c.loginKey&&!S.loginKey)S.loginKey=c.loginKey; // eski eşleme silinsin diye
   S.recoveryPending=c.recoveryPending||S.recoveryPending||null;
   stampHabits(true);
   /* bu cihazda bulutta olmayan bir şey kaldıysa gönderilmeli. Sıra ve alan sırası farkı sayılmaz
@@ -68,13 +68,16 @@ function watchUser(){
 }
 let wuPush=[];
 function unwatchUser(){if(userOff)userOff();userOff=null}
-/* kurtarma e-postası doğrulandıysa giriş eşlemesini güncelle */
+/* kurtarma e-postası doğrulandıysa bekleyen işareti kaldır; eski giriş eşlemesini ve açık e-posta alanını sil */
 async function syncRecovery(){
   const em=auth.currentUser&&auth.currentUser.email;
-  if(!isFake(em)&&S.loginKey){
-    await fb.updateDoc(lRef(S.loginKey),{email:em,pending:fb.deleteField()}).catch(()=>{});
-    if(S.recoveryPending){S.recoveryPending=null;save()}
-  }
+  if(!isFake(em)&&S.recoveryPending){S.recoveryPending=null;save()}
+  await dropLogin();
+}
+async function dropLogin(){
+  if(!S.username||!fb)return;
+  if(S.loginKey){try{await fb.deleteDoc(lRef(S.loginKey));S.loginKey=null;save()}catch(e){if(e&&e.code==='permission-denied'){S.loginKey=null;save()}}}
+  fb.getDoc(nRef(S.username)).then(d=>{if(d.exists()&&d.data().uid===me&&'email' in d.data())return fb.updateDoc(nRef(S.username),{email:fb.deleteField()})}).catch(()=>{});
 }
 /* açılışta: kayıtlı hesabı doğrula, süresi dolduysa sil, değilse eşitle */
 async function accountBoot(){
@@ -125,51 +128,35 @@ async function touch(){
   S.groups.forEach(gid=>{fb.updateDoc(mRef(gid),{seen:ts}).catch(()=>{});fb.updateDoc(gRef(gid),{seen:ts}).catch(()=>{})});
   if(S.username){
     fb.updateDoc(nRef(S.username),{seen:ts}).catch(()=>{});
-    if(S.loginKey)fb.updateDoc(lRef(S.loginKey),{seen:ts}).catch(()=>{});
     pushNow();
   }
-}
-/* bu kullanıcı adı + şifre için giriş eşlemesini yaz (eskisini kaldır) */
-async function writeLogin(pw){
-  const key=await loginKey(S.username,pw);
-  const em=auth.currentUser.email;
-  if(S.loginKey&&S.loginKey!==key)await fb.deleteDoc(lRef(S.loginKey)).catch(()=>{});
-  const d={uid:me,email:em,seen:fb.serverTimestamp()};
-  if(S.recoveryPending&&isFake(em))d.pending=S.recoveryPending;
-  await fb.setDoc(lRef(key),d);
-  S.loginKey=key;
-  fb.updateDoc(nRef(S.username),{email:fb.deleteField()}).catch(()=>{});
 }
 async function register(name,pw){
   const ref=nRef(name);
   const ex=await fb.getDoc(ref);
   if(ex.exists()&&ex.data().uid!==me&&!isStale(ex.data()))throw {code:'taken'};
-  const email=`${me.toLowerCase()}@users.seri.app`;
+  const email=fakeMail(me);
   await fb.setDoc(ref,{uid:me,seen:fb.serverTimestamp()});
   try{await authM.linkWithCredential(auth.currentUser,authM.EmailAuthProvider.credential(email,pw))}
   catch(e){await fb.deleteDoc(ref).catch(()=>{});throw e}
   S.username=name;S.nick=S.nick||name;S.updated=Date.now();acctReady=true;
-  await writeLogin(pw);
   save();await pushNow();startInbox();watchUser();
   freshPw=pw;setTimeout(()=>{freshPw=null},10*60e3);
 }
 async function login(id,pw){
-  let email,alt=null,name=null;
+  let email,name=null;
   if(id.includes('@'))email=id;
   else{
     name=id;
     const d=await fb.getDoc(nRef(name));
-    if(!d.exists()||isStale(d.data()))throw {code:'nouser'};
-    const l=await fb.getDoc(lRef(await loginKey(name,pw)));
-    if(l.exists()){email=l.data().email;alt=l.data().pending||null}
-    else if(d.data().email)email=d.data().email;
-    else throw {code:'auth/invalid-credential'};
+    if(!d.exists()||isStale(d.data())||typeof d.data().uid!=='string')throw {code:'nouser'};
+    email=fakeMail(d.data().uid);
   }
   const old=me;
   await pushNow();
   let cred;
   try{cred=await authM.signInWithEmailAndPassword(auth,email,pw)}
-  catch(e){if(alt)cred=await authM.signInWithEmailAndPassword(auth,alt,pw);else throw e}
+  catch(e){if(name&&/invalid-credential|invalid-login-credentials|wrong-password|user-not-found/.test(e.code||''))throw {code:'name-cred'};throw e}
   Object.keys(G).forEach(unwatch);
   me=cred.user.uid;
   if(old&&old!==me)S.prevUid=old;
@@ -178,8 +165,7 @@ async function login(id,pw){
   if(u.exists())mergeCloud(u.data());
   S.username=(u.exists()&&u.data().username)||name;S.updated=Date.now();acctReady=true;S.touched=null;
   if(!isFake(cred.user.email))S.recoveryPending=null;
-  await writeLogin(pw);
-  save();await pushNow();touch();
+  save();await pushNow();touch();dropLogin();
   S.groups.forEach(watch);render();startInbox();watchUser();
 }
 async function addRecovery(email,pw){
@@ -188,7 +174,6 @@ async function addRecovery(email,pw){
   await authM.reauthenticateWithCredential(cu,authM.EmailAuthProvider.credential(cu.email,pw));
   await authM.verifyBeforeUpdateEmail(cu,email);
   S.recoveryPending=email;save();
-  if(S.loginKey)await fb.updateDoc(lRef(S.loginKey),{pending:email}).catch(()=>{});
   await pushNow();
 }
 async function sendReset(email){
@@ -200,7 +185,7 @@ async function logout(){
   try{await authM.signOut(auth)}catch(e){}
   wipeLocal('Çıkış yaptın. Serilerin hesabında duruyor.');
 }
-const AERR={'taken':'Bu kullanıcı adı alınmış.','nouser':'Bu kullanıcı adıyla hesap yok.','auth/wrong-password':'Kullanıcı adı ya da şifre yanlış.','auth/invalid-credential':'Kullanıcı adı ya da şifre yanlış.','auth/invalid-login-credentials':'Kullanıcı adı ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla hesap yok.','auth/invalid-email':'E-posta adresi geçersiz.','auth/email-already-in-use':'Bu e-posta başka bir hesapta kullanılıyor.','auth/requires-recent-login':'Güvenlik için şifreni yeniden gir.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'Bağlantı yok.','auth/credential-already-in-use':'Bu hesap zaten kullanımda.','auth/provider-already-linked':'Bu cihaz zaten bir hesaba bağlı.','auth/operation-not-allowed':'Bu işlem şu an kapalı.'};
+const AERR={'taken':'Bu kullanıcı adı alınmış.','nouser':'Bu kullanıcı adıyla hesap yok.','name-cred':'Kullanıcı adı ya da şifre yanlış. Kurtarma e-postası eklediysen e-postanla giriş yap.','auth/wrong-password':'Kullanıcı adı ya da şifre yanlış.','auth/invalid-credential':'Kullanıcı adı ya da şifre yanlış.','auth/invalid-login-credentials':'Kullanıcı adı ya da şifre yanlış.','auth/user-not-found':'Bu e-postayla hesap yok.','auth/invalid-email':'E-posta adresi geçersiz.','auth/email-already-in-use':'Bu e-posta başka bir hesapta kullanılıyor.','auth/requires-recent-login':'Güvenlik için şifreni yeniden gir.','auth/too-many-requests':'Çok fazla deneme. Biraz sonra tekrar dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/network-request-failed':'Bağlantı yok.','auth/credential-already-in-use':'Bu hesap zaten kullanımda.','auth/provider-already-linked':'Bu cihaz zaten bir hesaba bağlı.','auth/operation-not-allowed':'Bu işlem şu an kapalı.'};
 const aerr=e=>AERR[e&&e.code]||('Olmadı: '+((e&&e.code)||'bağlantı hatası'));
 const row=(lbl,id,type,ph,ac,extra='')=>`<label class="irow"><span>${lbl}</span><input id="${id}" type="${type}" maxlength="${type==='password'?64:type==='email'?80:40}" placeholder="${ph}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" ${extra}></label>`;
 const recoveryForm=(withPw)=>`

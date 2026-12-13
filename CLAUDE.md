@@ -109,7 +109,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     bağımsız (Firestore alan sırasını korumaz; yoksa cihazlar birbirine durmadan yazardı), ayrıca `watchUser` dakikada en fazla
     4 kez geri gönderir. `audit()` `save(true)` ile kaydeder ve `h.mt` yazmaz: günlerce açılmamış cihazın eski verisi, kaçırılan
     gün yüzünden "yeni" sayılıp güncel seriyi ezmesin; bulut verisi gelince `audit()` yeniden çalışır.
-  - `usernames/{ad}` → `{uid}`; `logins/{sha256('seri|ad|şifre')}` → giriş e-postası.
+  - `usernames/{ad}` → `{uid, seen}` (herkese açık; kurallar başka alan yazdırmaz). Kullanıcı adıyla giriş doğrudan
+    `${uid}@users.seri.app` ile Firebase Auth'tan (deneme sınırı orada); kurtarma e-postası doğrulanan hesap e-postasıyla girer.
+    Ad → e-posta eşlemesi bilerek yok: eski `logins` koleksiyonu kapalı, istemci kendi eski belgesini siler (`dropLogin`).
   - `groups/{gid}` ve `groups/{gid}/members/{uid}`.
   - `inbox/{uid}/items/{id}`: arkadaşlık isteği (`f_<gönderen>`), kabul (`a_<gönderen>`),
     grup daveti (`g_<gid>_<gönderen>`), grupta hatırlatma (`n_<gid>_<gönderen>`). Yalnızca hesabı olanlar arkadaş ekleyebilir.

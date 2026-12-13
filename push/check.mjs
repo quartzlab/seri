@@ -85,5 +85,19 @@ let members = 0, empty = 0;
 for (const g of gs.docs) { const n = (await g.ref.collection('members').count().get()).data().count; members += n; if (!n) empty++; }
 console.log(`${gs.size} grup, ${members} üyelik, üyesiz ${empty}`);
 
+// 7) Belge alanları: kuralların izin verdiği alan listeleri eski kayıtları dışarıda bırakmasın (yalnızca alan adı ve sayı)
+console.log('\n== Belge alanları ==');
+const keys = async (name, q) => {
+  const c = new Map(); let odd = 0;
+  for (const d of (await q.get()).docs) for (const k of Object.keys(d.data())) { if (/^[A-Za-z]{1,20}$/.test(k)) c.set(k, (c.get(k) || 0) + 1); else odd++; }
+  console.log(`${name}: ${[...c].sort().map(([k, n]) => k + ' ' + n).join(', ')}${odd ? `; adı olağan dışı ${odd}` : ''}`);
+};
+await keys('groups', db.collection('groups'));
+await keys('members', db.collectionGroup('members'));
+await keys('push', db.collection('push'));
+await keys('usernames', db.collection('usernames'));
+const lg = (await db.collection('logins').count().get()).data().count;
+console.log(`eski giriş eşlemesi (logins): ${lg} belge (uygulama açılınca silinir)`);
+
 console.log(`\n${bad ? bad + ' sorun' : 'Sorun yok'}.`);
 process.exit(bad ? 1 : 0);

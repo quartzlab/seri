@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // (Java gerekir; öykünücüyü firebase-tools indirir.) GitHub'da "Testler" iş akışında ayrı iş olarak çalışır.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, getDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, serverTimestamp, runTransaction, deleteField } from 'firebase/firestore';
 
 let env;
 const T = '2026-12-10', G = 'GrupAbc123';
@@ -13,7 +13,8 @@ before(async () => {
   await env.withSecurityRulesDisabled(async c => {
     const db = c.firestore();
     await setDoc(doc(db, 'usernames/murat'), { uid: 'A' });
-    await setDoc(doc(db, 'usernames/ayse'), { uid: 'B' });
+    await setDoc(doc(db, 'usernames/ayse'), { uid: 'B', email: 'eski@ornek.com' });
+    await setDoc(doc(db, 'logins/' + 'a'.repeat(64)), { uid: 'A', email: 'eski@ornek.com' });
     await setDoc(doc(db, `groups/${G}`), { name: 'Koşu', emoji: '🏃', color: '#30D158', mode: 'shared', createdBy: 'A', created: T, stageIdx: 0, progress: 0, lastDate: null, streak: 0, best: 0, breaks: 0, mastered: false });
     for (const u of ['A', 'B']) await setDoc(doc(db, `groups/${G}/members/${u}`), { nick: u, joined: T, stageIdx: 0, progress: 0, streak: 0, best: 0, total: 0, breaks: 0, history: [], lastDate: null, mastered: false });
   });
@@ -39,6 +40,12 @@ test('uygulamanın kendi yazımları geçer', async () => {
   await assertSucceeds(setDoc(doc(a, `inbox/B/items/g_${G}_A`), { type: 'group', gid: G, gname: 'Koşu', gemoji: '🏃', gcolor: '#30D158', from: 'A', fromName: 'murat', at: serverTimestamp() }));
   await assertSucceeds(setDoc(doc(a, `inbox/B/items/n_${G}_A`), { type: 'nudge', gid: G, gname: 'Koşu', gemoji: '🏃', from: 'A', fromName: 'A', at: serverTimestamp() }));
   await assertSucceeds(deleteDoc(doc(b, 'inbox/B/items/f_A')));
+  // kayıt, günlük görülme, eski e-posta alanı ve eski giriş eşlemesinin silinmesi
+  await assertSucceeds(setDoc(doc(x, 'usernames/yeni_ad'), { uid: 'X', seen: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(b, 'usernames/ayse'), { seen: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(b, 'usernames/ayse'), { email: deleteField() }));
+  await assertSucceeds(getDoc(doc(x, 'usernames/murat')));
+  await assertSucceeds(deleteDoc(doc(a, 'logins/' + 'a'.repeat(64))));
 });
 
 test('saldırılar reddedilir', async () => {
@@ -62,4 +69,10 @@ test('saldırılar reddedilir', async () => {
   await assertFails(getDoc(doc(x, 'push/A')));
   await assertFails(getDoc(doc(x, 'secret/vapid')));
   await assertFails(getDoc(doc(x, 'inbox/A/items/a_B')));
+  // giriş eşlemesiyle şifre denenemez, kullanıcı adı belgesine başka bilgi yazılamaz
+  await assertFails(getDoc(doc(x, 'logins/' + 'b'.repeat(64))));
+  await assertFails(setDoc(doc(x, 'logins/' + 'c'.repeat(64)), { uid: 'X', email: 'x@users.seri.app' }));
+  await assertFails(setDoc(doc(x, 'usernames/kotu_ad'), { uid: 'X', email: 'x@ornek.com' }));
+  await assertFails(updateDoc(doc(a, 'usernames/murat'), { email: 'x@ornek.com' }));
+  await assertFails(updateDoc(doc(x, 'usernames/murat'), { uid: 'X' }));
 });

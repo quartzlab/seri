@@ -116,13 +116,13 @@ test('bölümler birikimli: önceki günler sayılır, eski kayıtlar taşınır
   let e = await habit(p, 1);
   assert.equal(e.stageIdx, 2); assert.equal(e.progress, 3);
   await p.evaluate(() => openDetail(S.habits[0].id));
-  assert.match(await p.$eval('#detailSheet .cur', x => x.textContent), /^13\/14/);
+  assert.match(await p.$eval('#detailSheet .trk .tp b', x => x.textContent), /^13\/14/);
   await p.evaluate(() => closeModal('detailModal'));
   await p.click('[data-check]'); await p.waitForTimeout(900);
   const h = await habit(p);
   assert.equal(h.stageIdx, 2); assert.equal(h.progress, 0);
   await p.evaluate(() => { closeModal('celebModal'); openDetail(S.habits[0].id); });
-  assert.match(await p.$eval('#detailSheet .cur', x => x.textContent), /^14\/21/);
+  assert.match(await p.$eval('#detailSheet .trk .tp b', x => x.textContent), /^14\/21/);
   // Efsane: 21'den sonra 19 gün
   await p.evaluate(() => { const h = S.habits[0]; Object.assign(h, { stageIdx: 3, progress: 18, lastDate: addDays(today(), -1) }); save(); closeModal('detailModal'); render(); });
   await p.click('#main [data-check]'); await p.waitForTimeout(900);
@@ -157,6 +157,16 @@ test('seri dondurma yok: 7. günde hak verilmez, kaçırılan gün seriyi bozar,
   // belirli günler (pzt, çar): çarşamba kaçırıldı → seri bozulur
   p = await open({ frz: 2, habits: [H({ days: [1, 3], streak: 3, lastDate: ago(3) })] });
   assert.equal((await habit(p)).streak, 0);
+  await p.done();
+});
+
+test('detayda bölümler ilerleme yolu: geçilen dolu, bulunulan halka, diğerleri kilitli', async () => {
+  const p = await open({ habits: [H({ stageIdx: 1, progress: 5, streak: 12, lastDate: Y })] });
+  await p.evaluate(() => openDetail(S.habits[0].id));
+  const r = await p.$$eval('#detailSheet .tnd', x => x.map(e => e.className.replace('tnd', '').trim() + ':' + e.textContent));
+  assert.deepEqual(r, ['on:7', 'cur:14', ':21', ':40']);
+  assert.match(await p.$eval('#detailSheet .trk .tp', e => e.textContent), /Alev.*12\/14/);
+  assert.equal(await p.$$eval('#detailSheet .tsg i', x => x.map(e => e.style.width).join()), '100%,71%,0%,0%');
   await p.done();
 });
 

@@ -376,12 +376,17 @@ function openModal(id){const m=$('#'+id);m.classList.add('open');m.querySelector
 function closeModal(id){$('#'+id).classList.remove('open')}
 const shead=(title,right)=>`<div class="grab"></div><div class="shead"><button class="gbtn" data-close aria-label="Kapat">${IC.x}</button>${title?`<h3>${title}</h3>`:''}${right||'<span style="width:44px"></span>'}</div>`;
 
+/* bölümler: 7 – 14 – 21 – 40 ilerleme yolu; geçilenler dolu, bulunulan halka, açılmayanlar kilitli */
 function stageRows(h,c){
-  return STAGES.map((s,i)=>{
-    const done=h.mastered||i<h.stageIdx,cur=!h.mastered&&i===h.stageIdx,on=done||cur;
-    const right=done?IC.okc:cur?`<span class="cur">${cum(h)}/${s.days}<span class="mini"><i style="width:${Math.round(cum(h)/s.days*100)}%;background:${c}"></i></span></span>`:IC.lock;
-    return `<div class="st ${on?'':'lock'}"><span class="sym" style="background:${on?c+'33':'var(--fill2)'}">${sym(i,on?c:'var(--sec)',17)}</span><span class="t">${cur?`<b style="font-weight:600">${s.name}</b>`:s.name}<small>${s.days} gün üst üste${cur?' · şu an buradasın':''}</small></span>${right}</div>`;
+  const i0=h.mastered?4:Math.min(h.stageIdx||0,3),lk=IC.lock.replace('width="16" height="16"','width="14" height="14"');
+  const bar=STAGES.map((s,i)=>{
+    const f=i<i0?100:i===i0?Math.min(100,Math.round((h.progress||0)/sLen(i)*100)):0,cls=i<i0?'on':i===i0?'cur':'';
+    return `<span class="tsg"><i style="width:${f}%"></i></span><span class="tnd ${cls}">${i<i0?sym(i,ink(c),15):i===i0?sym(i,c,15):lk}<em>${s.days}</em></span>`;
   }).join('');
+  const s=STAGES[Math.min(i0,3)];
+  const top=h.mastered?`${sym(3,'#FFD60A',15)}Efsane tamamlandı<b>${STAGES[3].days}/${STAGES[3].days}</b>`
+    :`${sym(i0,c,15)}${s.name} <small>· şu an buradasın</small><b>${cum(h)}/${s.days}</b>`;
+  return `<div class="trk" style="--c:${c}"><div class="tp">${top}</div><div class="tbar">${bar}</div></div>`;
 }
 /* serinin başlangıcından bu yana geçen gün (haritanın başlığı ve konumu için) */
 function heatAge(h){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;

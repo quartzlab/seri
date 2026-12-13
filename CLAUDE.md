@@ -60,6 +60,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
+  - Bölümler kartı (`stageRows`): tek satır ilerleme yolu 7 – 14 – 21 – 40 (`.trk`/`.tsg`/`.tnd`); geçilen bölüm dolu,
+    bulunulan halka (çizgisi ilerleme kadar dolu), açılmayanlar kilitli; üstte bölüm adı ve `cum(h)/gün`. Kişisel ve grup detayında.
   - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından bölümler (ya da sıklık) ve
     hatırlatma (grup detayında ilerleme halkasının altında harita, sonra üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
     kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.

@@ -18,7 +18,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     Testlerde sayfa yenileme (`reload`) yerine kaydedilen durumla yeni sayfa aç: yük altında Chromium `localStorage`'ı
     yenilemeden önce yazmayabiliyor (kalıcılık testi bu yüzden kararsızdı). `app.test.mjs`, Worker'a giden `/ping`
     isteklerini engelleyip `globalThis.PINGS`'e kaydeder.
-    `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş ve internetsiz açılış.
+    `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş, internetsiz açılış ve yeni sürüm inince
+    kendiliğinden yenileme (sunucu `patch` ile `core.js`'e ek yapar). Sayfa artık kendini yenileyebildiği için
+    testlerde `evaluate` öncesi yüklemenin bitmesini bekle.
 
 ## Yapı
 - Derleme adımı yok. `index.html` (yalnızca HTML iskeleti), `style.css`, `js/` altında klasik betikler; sırayla yüklenir,
@@ -44,7 +46,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     (`.hint` adı hesap ekranında başka iş için kullanılıyor; çakıştırma.)
     Altında **hazır alışkanlık silindiri** (`#sgBox`/`#sgWheel`, yalnızca yeni eklemede): `SUGS` listesi (ad, emoji, renk,
     isteğe bağlı `days`, `k` = günde kaç kez → tek adım, ya da `st` = adım adları, örn. Takviye al: Magnezyum, Çinko, B12). İlk satır "Kendim yazacağım"; açılışta `SG0` (Kitap oku) ortada ve seçili gelir (`addSel.auto`:
-    kullanıcı kendi adını yazarsa önerinin simge/sıklığı da geri alınır). Çerçeve 176 px (ortadaki + üstte/altta 1,5 satır). Kullanıcı kaydırıp
+    kullanıcı kendi adını yazarsa önerinin simge/sıklığı da geri alınır; simgeyi kendisi seçtiyse `addSel.emoSet` ile korunur). Çerçeve 176 px (ortadaki + üstte/altta 1,5 satır). Kullanıcı kaydırıp
     bırakınca ya da satıra dokununca (`sgUser`) `sgApply` ad, simge, renk, sıklık ve adımları doldurur (`addSel.preset`);
     "Kendim yazacağım" bunları geri alır. Ada yazınca liste süzülür, eşleşme yoksa gizlenir. İlk 3 açılışta hafifçe dönüp geri
     gelir (`sgHint`, `localStorage['seri-sghint']`). Silindir üstünde aşağı sürükleme pencereyi kapatmaz (`.wheel`).

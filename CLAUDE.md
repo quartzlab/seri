@@ -123,6 +123,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
   ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti, hatırlatma;
   `sent.ib` = son bildirilen `at`, ilk turda eskiler atlanır). iOS'ta yalnızca ana ekran uygulamasında çalışır.
+- **Ana ekrana ekle**: Hesap ekranında Bildirimler'in üstünde satır (`a2hsCard`, `notif.js`; ana ekran uygulamasında gizli).
+  Android/Chrome'da tarayıcının yükleme penceresi (`beforeinstallprompt` → `instEv`); iPhone'da ve pencere gelmezse adım ekranı
+  (`openA2hs`: iOS Paylaş → Ana Ekrana Ekle, Android ⋮ → Uygulamayı yükle). Web sayfası iOS'ta kendini ekleyemez.
 - Alışkanlık başına hatırlatma: detayda "Hatırlatma" kartı (`rtCard`). Kişiselde `h.rt`, grupta `S.grt[gid]`
   (`''` = kapalı, `users/{uid}.grt` ile cihazlar arası). Saati olanlar o saatte tek başına bildirilir
   (`sent.r_<id>`), toplu ve sabah hatırlatmasına girmez. Bildirimler kapalıysa `ensureNotif()` izni ister.

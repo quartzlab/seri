@@ -223,7 +223,7 @@ function openAccount(tab){
         <span class="lbl" id="frLbl">Arkadaşlar</span><div class="card" id="frCard">${friendsHTML()}</div>
         <div class="err" id="fErr" role="alert"></div>
         <div class="card" style="margin-top:8px">${rec}<button class="act" data-atab="recovery" ${rec?'style="border-top:.5px solid var(--sep)"':''}>${verified||S.recoveryPending?'Kurtarma e-postasını değiştir':'Kurtarma e-postası ekle'}</button></div>
-        <div class="card" style="margin-top:16px"><button class="act" data-atab="notif">Bildirimler</button></div>
+        ${a2hsCard()}<div class="card" style="margin-top:16px"><button class="act" data-atab="notif">Bildirimler</button></div>
         <div class="card" style="margin-top:16px">
           <button class="act" data-logout>Çıkış yap</button>
           <button class="act red" data-delacct>Hesabı ve serileri sil</button>
@@ -266,7 +266,7 @@ function openAccount(tab){
     <div style="padding:8px 16px 0"><button class="pbtn full" id="aGo">${reg?'Kaydet':'Giriş yap'}</button></div>
     ${reg?'':'<div style="padding:6px 16px 0;text-align:center"><button class="act" data-atab="reset" style="text-align:center;font-size:15px">Şifremi unuttum</button></div>'}
     ${reg?'<p class="foot">Kullanıcı adı: küçük harf, rakam, nokta ve alt çizgi; 3–20 karakter.</p>':''}
-    <div class="card" style="margin-top:20px"><button class="act" data-atab="notif">Bildirimler</button></div>`;
+    ${a2hsCard()}<div class="card" style="margin-top:20px"><button class="act" data-atab="notif">Bildirimler</button></div>`;
   const go=async()=>{
     let id=$('#aName').value.trim();const pw=$('#aPass').value,err=$('#aErr');
     err.textContent='';

@@ -134,3 +134,35 @@ document.addEventListener('change',e=>{
   if(t.matches('[data-rtt]')&&t.value)rtSet(t.dataset.rtt,!!t.dataset.g,t.value);
 });
 
+
+/* ---------- ana ekrana ekle (Hesap ekranında; uygulama ana ekrandan açıldıysa gizli) ----------
+   Android/Chrome: tarayıcının kendi "Yükle" penceresi (beforeinstallprompt). iPhone ve pencere gelmeyen tarayıcılar: adımlar. */
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+addEventListener('appinstalled',()=>{instEv=null});
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+function a2hsCard(){
+  if(nfStandalone()||!(isIOS()||isAndroid()||instEv))return '';
+  return `<div class="card" style="margin-top:16px"><button class="act a2r" data-a2hs><span class="a2i">＋</span><span class="a2t">Ana ekrana ekle<small>Uygulama gibi tam ekran aç, bildirim al</small></span><span class="a2c">›</span></button></div>`;
+}
+async function a2hs(){
+  if(instEv){
+    const e=instEv;instEv=null;
+    try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){closeModal('acctModal');toast('Seri ana ekrana eklendi')}return}catch(_){}
+  }
+  openA2hs();
+}
+function openA2hs(){
+  const ios=isIOS(),st=(i,t,ic='')=>`<div class="irow a2s"><b>${i}</b><em>${t}</em>${ic}</div>`;
+  const share='<svg width="22" height="26" viewBox="0 0 22 26" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v14M6 7l5-5 5 5"/><path d="M7 11H4v13h14V11h-3"/></svg>';
+  const plus='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>';
+  const dots='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  const steps=ios?[st(1,'Safari\'nin altındaki <b>Paylaş</b> düğmesine dokun',share),st(2,'Listeyi kaydırıp <b>Ana Ekrana Ekle</b>\'yi seç',plus),st(3,'<b>Ekle</b>\'ye dokun, sonra Seri\'yi ana ekrandan aç')]
+    :[st(1,'Tarayıcının sağ üstündeki <b>⋮</b> menüsüne dokun',dots),st(2,'<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>\'yi seç',plus),st(3,'<b>Yükle</b>\'ye dokun, sonra Seri\'yi ana ekrandan aç')];
+  $('#acctSheet').innerHTML=shead('Ana ekrana ekle')+`
+    <div class="prof"><img class="a2img" src="apple-touch-icon.png" alt=""><h2>Seri'yi ana ekrana ekle</h2><p>Tam ekran açılır, bildirim alırsın ve serilerin bu cihazda hep hazır olur.</p></div>
+    <div class="card">${steps.join('')}</div>
+    <p class="foot">${ios?'Safari dışında bir tarayıcıdaysan bağlantıyı Safari\'de aç.':'Menüde göremiyorsan bağlantıyı Chrome\'da aç.'}</p>`;
+  openModal('acctModal');
+}

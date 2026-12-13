@@ -20,8 +20,8 @@ const H = (o = {}) => ({ id: 'h' + Math.random().toString(36).slice(2, 7), name:
   stageIdx: 0, progress: 0, streak: 0, best: 0, total: 0, breaks: 0, history: [], lastDate: null, mastered: false, rounds: 0, ...o });
 
 /* durum S ile açılır; sayfa hataları toplanır */
-async function open(state, { scheme = 'dark', desk = false } = {}) {
-  const ctx = await browser.newContext({ ...(desk ? { viewport: { width: 1300, height: 800 } } : devices['iPhone 13']), colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+async function open(state, { scheme = 'dark', desk = false, ua } = {}) {
+  const ctx = await browser.newContext({ ...(desk ? { viewport: { width: 1300, height: 800 } } : devices['iPhone 13']), ...(ua ? { userAgent: ua } : {}), colorScheme: scheme, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   await ctx.route(/firebase|googleapis|gstatic|workers\.dev/, r => { if (/workers\.dev/.test(r.request().url())) (globalThis.PINGS = globalThis.PINGS || []).push(r.request().postData()); r.abort(); });
   if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('seri-v1')) localStorage.setItem('seri-v1', s); },
     JSON.stringify({ xp: 0, level: 1, groups: [], gseen: {}, ...state }));
@@ -362,5 +362,32 @@ test('hazır alışkanlık silindiri: kaydırınca ve dokununca doldurur, yazın
   // düzenlemede silindir yok
   await p.evaluate(id => openEdit(id), h.id);
   assert.equal(await p.isVisible('#sgBox'), false);
+  await p.done();
+});
+
+test('ana ekrana ekle: iPhone adımlar, Android Chrome yükleme penceresi', async () => {
+  // iPhone Safari: satır görünür, dokununca Paylaş adımları
+  let p = await open({ habits: [] });
+  await p.evaluate(() => openAccount()); await p.waitForTimeout(200);
+  await p.click('[data-a2hs]'); await p.waitForTimeout(200);
+  assert.match(await p.textContent('#acctSheet'), /Paylaş.*Ana Ekrana Ekle/);
+  // ana ekran uygulamasında satır yok
+  await p.evaluate(() => { Object.defineProperty(navigator, 'standalone', { value: true }); openAccount(); });
+  assert.equal(await p.$('[data-a2hs]'), null);
+  await p.done();
+  // Android: tarayıcı yükleme penceresi sunduysa o açılır, sunmadıysa ⋮ adımları
+  const ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+  p = await open({ habits: [] }, { ua });
+  await p.evaluate(() => openAccount()); await p.waitForTimeout(200);
+  await p.click('[data-a2hs]'); await p.waitForTimeout(200);
+  assert.match(await p.textContent('#acctSheet'), /⋮.*Uygulamayı yükle/);
+  await p.evaluate(() => {
+    const e = new Event('beforeinstallprompt'); e.prompt = () => { window.PROMPTED = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' });
+    dispatchEvent(e); openAccount();
+  });
+  await p.waitForTimeout(200);
+  await p.click('[data-a2hs]'); await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => window.PROMPTED), 1);
+  assert.match(await p.textContent('#toast'), /ana ekrana eklendi/);
   await p.done();
 });

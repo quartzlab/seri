@@ -47,6 +47,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-share]')){const v=groupView(b.dataset.share);closeModal('detailModal');if(v)showShare(v.id,v.name,v.emoji);return}
   if(b=t.closest('[data-retry]')){location.reload();return}
   if(t.closest('[data-acct]'))return openAccount();
+  if(b=t.closest('[data-a2hs]'))return a2hs();
   if(b=t.closest('[data-atab]'))return openAccount(b.dataset.atab);
   if(t.closest('[data-logout]')){if(confirm('Çıkış yapılsın mı? Serilerin hesabında kalır, bu cihazdan kaldırılır.'))logout();return}
   if(t.closest('[data-delacct]')){if(confirm('Hesabın ve tüm serilerin kalıcı olarak silinsin mi?'))purgeAccount(false);return}

@@ -332,3 +332,12 @@ button.frow{width:100%;text-align:left}
 @keyframes pop{from{transform:translateY(20px) scale(.97);opacity:0}}
 @media (hover:hover){.cap:hover,.gbtn:hover{filter:brightness(1.08)}button.rmain:hover{background:var(--fill2)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* ana ekrana ekle */
+.a2r{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px}
+.a2i{flex:0 0 30px;height:30px;border-radius:8px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600}
+.a2t{flex:1;text-align:left}.a2t small{display:block;font-size:13px;color:var(--sec);margin-top:1px}
+.a2c{color:var(--sec);font-size:20px}
+.a2s{gap:14px;padding-top:12px;padding-bottom:12px}
+.a2s>b{flex:0 0 28px;height:28px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;font-weight:600}
+.a2s>em{flex:1;font-style:normal}.a2s>svg{flex:none;color:var(--label)}
+.a2img{width:72px;height:72px;border-radius:16px}

@@ -158,6 +158,7 @@ test('seri dondurma: 7 günde hak kazanılır, kaçırılan gün hakla korunur',
   h = await habit(p); assert.equal(h.streak, 6); assert.equal(h.progress, 6);
   await p.evaluate(() => openDetail(S.habits[0].id));
   assert.equal(await p.$$eval('#detailSheet .heat i.fz', x => x.length), 1);
+  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 3), ['İlk 12 hafta', 'Seri dondurma', 'Bölümler'], 'harita başlığın hemen altında');
   await p.done();
   // iki gün kaçırıldı, 1 hak var: seri bozulur, hak harcanmaz
   p = await open({ frz: 1, habits: [H({ progress: 5, streak: 5, lastDate: ago(3) })] });

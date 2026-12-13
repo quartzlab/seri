@@ -422,11 +422,11 @@ function openDetail(id){
   $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
     <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
     ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için işarete basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
+    <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
     ${canFrz(h)&&!h.mastered?`<span class="lbl">Seri dondurma</span><div class="card"><div class="fzinfo"><span class="ic">${snow(ICE,18)}</span><span class="t">Dondurma hakkı<small>Bir gün kaçırırsan serin otomatik korunur</small></span><b>${S.frz||0}/${FRZ_MAX}</b></div></div><p class="foot">${FRZ_TXT}</p>`:''}
     ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
       :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
     ${h.mastered?'':rtCard(h.id,false)}
-    <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
     <div class="card" style="margin-top:24px">
       ${h.undo&&h.lastDate===t?`<button class="act" data-undo="${h.id}">Bugünü geri al</button>`:''}
       ${h.mastered?`<button class="act" data-again="${h.id}">Yeni tura başla</button>`:''}

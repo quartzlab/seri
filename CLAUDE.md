@@ -60,7 +60,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
-  - Detay: başlığın altında doğrudan bölümler (ya da sıklık); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
+  - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından dondurma, bölümler (ya da sıklık) ve
+    hatırlatma (grup detayında harita altta kalır: orada önce üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
     kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
 ## Oyun mantığı

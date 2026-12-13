@@ -155,8 +155,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   istek/kabul/davette gönderen adı gönderenin kullanıcı adı olmalı (`ownsName`), kabul ancak karşı taraf istek gönderdiyse,
   zaman sunucu saati.
 - Depo herkese açık; iş akışı kayıtları da. Kayıtlara kişisel veri (kullanıcı adı, alışkanlık, abonelik) yazdırma.
-- Bilinen, düzeltilmemiş: `logins/{sha256(ad+şifre)}` okunabildiği için şifre tahmini Firebase Auth'un deneme sınırına
-  takılmadan yapılabilir (zayıf şifrelerde risk); `/ping` herkese açık (Worker kotası tüketilebilir); kullanıcı adı kapma.
+  Bu dosyaya, gönderim iletilerine ve kayıtlara düzeltilmemiş güvenlik açığı yazma (saldırgana yol gösterir); onları
+  Murat'a sohbette söyle.
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

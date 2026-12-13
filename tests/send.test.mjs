@@ -8,7 +8,7 @@ const at = iso => { const t = new RealDate(iso).getTime(); globalThis.Date = cla
 const { main } = await import('../push/send.mjs');
 
 function setup(items, extra = {}) {
-  const data = { on: true, sub: {}, tz: 'Europe/Istanbul', time: '21:00', morning: false, social: false, items, sent: { ib: 0 }, ...extra };
+  const data = { on: true, sub: { endpoint: 'https://web.push.apple.com/x' }, tz: 'Europe/Istanbul', time: '21:00', morning: false, social: false, items, sent: { ib: 0 }, ...extra };
   const db = {
     collection: p => p === 'push'
       ? { get: async () => ({ size: 1, docs: [{ id: 'u1', data: () => data, ref: { update: async u => { for (const [k, v] of Object.entries(u)) if (k.startsWith('sent.')) data.sent[k.slice(5)] = v; } } }] }) }
@@ -84,7 +84,7 @@ test('grupta hatırlatma: bugün yapılmadıysa bildirilir', async () => {
 
 test('gelen kutusu anında: yeni öğeler bir kez, kapalıysa gönderilmez', async () => {
   const { inboxFor } = await import('../push/send.mjs');
-  const data = { on: true, sub: {}, tz: 'Europe/Istanbul', social: true, sent: { ib: 1000 } };
+  const data = { on: true, sub: { endpoint: 'https://web.push.apple.com/x' }, tz: 'Europe/Istanbul', social: true, sent: { ib: 1000 } };
   const items = [];
   const db = {
     doc: p => p === 'push/u1'

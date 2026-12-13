@@ -121,8 +121,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 
 ## Bildirimler
 - Gönderici: **Cloudflare Worker** `seri-push` (`worker/`, https://seri-push.im-muratdogan.workers.dev; Murat'ın Cloudflare hesabı,
-  ücretsiz plan). Cron her dakika `main()`; `POST /ping {uid}` o kişinin gelen kutusunu anında bildirir (istemci `ping(u)`,
-  `social.js`: gelen kutusuna her yazıştan sonra). Mantık `push/core.mjs` (ortam bağımsız); Worker'da Firestore REST
+  ücretsiz plan). Cron her dakika `main()`; `POST /ping {uid,id,t}` o kişinin gelen kutusunu anında bildirir (istemci `ping(u,id)`,
+  `social.js`: gelen kutusuna her yazıştan sonra). `t` gönderenin Firebase kimlik belgesi (`worker/auth.mjs`, Google anahtarlarıyla
+  doğrulanır); `id` az önce (5 dk) yazılmış, `from`u gönderen olan öğe olmalı; kopya başına dakikalık sınır var. Mantık `push/core.mjs` (ortam bağımsız); Worker'da Firestore REST
   (`worker/firestore.mjs`, servis hesabıyla OAuth) ve WebCrypto ile Web Push (`worker/webpush.mjs`). `push/send.mjs` aynı
   mantığın Node sürümü (testler, elle çalıştırma). Worker her turda `meta/push.ran` ve `meta/push.wk` (zaman) yazar.
 - Yayın: `main`'e `worker/` ya da `push/core.mjs` değişikliği gelince `.github/workflows/worker.yml` (wrangler) yayınlar,
@@ -139,7 +140,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   gönderici gönderdiklerini aynı belgede `sent.*` alanına işaretler. Ayarlar ekranı: `openNotif()` (Hesap → Bildirimler).
 - Türler: günlük hatırlatma (seçilen saat, bekleyen varsa), son gün sabahı 09:00 (aralıklı/belirli gün),
   ortak seride "gün seni bekliyor" ve "gün sayıldı", gelen kutusu (arkadaşlık isteği, kabul, seri daveti, hatırlatma;
-  `sent.ib` = son bildirilen `at`, ilk turda eskiler atlanır). iOS'ta yalnızca ana ekran uygulamasında çalışır.
+  `sent.ib` = son bildirilen `at`, ilk turda eskiler atlanır; aynı etiket (`f_<gönderen>`, `g_<grup>`…) 12 saatte bir, `sent.it`).
+  Yalnızca bilinen bildirim servislerine gönderilir (`okEndpoint`, `core.mjs`: Apple, FCM, Mozilla, WNS). iOS'ta yalnızca ana ekran uygulamasında çalışır.
 - **Ana ekrana ekle**: Hesap ekranında Bildirimler'in üstünde satır (`a2hsCard`, `notif.js`; ana ekran uygulamasında gizli).
   Android/Chrome'da tarayıcının yükleme penceresi (`beforeinstallprompt` → `instEv`); iPhone'da ve pencere gelmezse adım ekranı
   (`openA2hs`: iOS Paylaş → Ana Ekrana Ekle, Android ⋮ → Uygulamayı yükle). Web sayfası iOS'ta kendini ekleyemez.

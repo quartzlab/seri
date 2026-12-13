@@ -56,16 +56,24 @@ async function inbox(uid, u, day, group, out, upd) {
   const base = typeof sent.ib === 'number' ? sent.ib : null;
   if (base === null) { upd['sent.ib'] = Date.now(); return; }
   const qs = await db.collection(`inbox/${uid}/items`).where('at', '>', new Date(base)).get();
-  let max = base;
+  // aynı gönderenden aynı tür (ör. silip yeniden gönderilen istek) 12 saatte bir bildirilir
+  const now = Date.now(), seen = {};
+  for (const [k, v] of Object.entries(sent.it && typeof sent.it === 'object' ? sent.it : {})) if (typeof v === 'number' && now - v < 864e5) seen[k] = v;
+  let max = base, ch = false;
   for (const it of qs.docs.map(x => x.data()).filter(x => x.at).sort((a, b) => a.at.toMillis() - b.at.toMillis())) {
     const m = await inboxMsg(it, uid, day, group);
-    if (m) out.push(m);
+    if (m && !(now - (seen[m.tag] || 0) < 12 * 3600e3)) { out.push(m); seen[m.tag] = now; ch = true; }
     max = Math.max(max, it.at.toMillis());
   }
   if (max > base) upd['sent.ib'] = max;
+  if (ch || Object.keys(seen).length !== Object.keys(sent.it || {}).length) upd['sent.it'] = seen;
 }
+// abonelik adresi istemciden gelir: yalnızca bilinen bildirim servislerine gönderilir
+const PUSH_HOST = /^(fcm\.googleapis\.com|android\.googleapis\.com|(updates\.)?push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+export const okEndpoint = e => { try { const x = new URL(e); return x.protocol === 'https:' && !x.port && !x.username && !x.password && PUSH_HOST.test(x.hostname); } catch (er) { return false; } };
 async function deliver(d, u, out, upd) {
   let n = 0;
+  if (out.length && !okEndpoint(u.sub && u.sub.endpoint)) { console.error('bilinmeyen bildirim servisi, gönderilmedi'); out = []; }
   for (const m of out) {
     const r = await send(u.sub, { ...m, url: './' });
     if (r === 'gone') { upd.sub = DEL; break; }

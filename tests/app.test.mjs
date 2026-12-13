@@ -286,6 +286,7 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
     fb = { doc: (_db, ...a) => a.join('/'), collection: (_db, ...a) => a.join('/'), setDoc: async (r, d) => { W.push([r, d]); },
       serverTimestamp: () => 0, onSnapshot: (_r, f) => { snap = f; return () => {}; }, deleteDoc: async () => {} };
     db = {}; me = 'u1'; S.uid = 'u1'; cloudState = 'ok'; S.groups = ['g1grup'];
+    auth = { currentUser: { getIdToken: async () => 'KIMLIK' } };
     const t = today(), y = addDays(t, -1);
     G.g1grup = { loaded: true, doc: { name: 'Koşu', emoji: '🏃', color: COLORS[2], mode: 'solo', createdBy: 'u1', created: '2026-11-20', stageIdx: 0, progress: 0, streak: 0, best: 0, breaks: 0, mastered: false },
       members: { u1: { nick: 'murat', lastDate: y, streak: 9, stageIdx: 1, progress: 2, total: 9, history: [] },
@@ -301,7 +302,7 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
   assert.deepEqual([d.type, d.gid, d.gname, d.fromName], ['nudge', 'g1grup', 'Koşu', 'murat']);
   assert.ok(await p.$('#detailSheet [data-nudge].on'));
   await p.waitForTimeout(100);
-  assert.ok((globalThis.PINGS || []).includes('{"uid":"u2"}'), 'Worker\'a haber verilir');
+  assert.ok((globalThis.PINGS || []).includes('{"uid":"u2","id":"n_g1grup_u1","t":"KIMLIK"}'), 'Worker\'a kimlikle haber verilir');
   await p.click('#detailSheet [data-nudge]'); await p.waitForTimeout(100);
   assert.equal(await p.evaluate(() => W.length), 1, 'aynı gün ikinci kez gönderilmez');
   await p.evaluate(() => { closeModal('detailModal'); openGroupDetail('g1grup'); });

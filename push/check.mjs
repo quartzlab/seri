@@ -68,15 +68,20 @@ console.log(`en uzun geçmiş: ${hist} gün`);
 // 5) Bildirim abonelikleri (yalnızca özet)
 console.log('\n== Bildirim abonelikleri (push) ==');
 const ps = await db.collection('push').get();
-let on = 0, sub = 0, fresh = 0, noItems = 0;
+const { okEndpoint } = await import('./core.mjs');
+let on = 0, sub = 0, fresh = 0, noItems = 0, unk = 0;
+const hosts = new Map();
 for (const d of ps.docs) {
   const u = d.data();
+  if (u.sub && u.sub.endpoint) { const h = okEndpoint(u.sub.endpoint) ? new URL(u.sub.endpoint).hostname : null; if (h) hosts.set(h, (hosts.get(h) || 0) + 1); else unk++; }
   if (u.on) on++;
   if (u.on && u.sub) sub++;
   if (ms(u.upd) > now - 24 * 3600e3) fresh++;
   if (u.on && !(u.items || []).length) noItems++;
 }
 console.log(`${ps.size} belge, ${on} açık, ${sub} abonelikli, son 24 saatte güncellenen ${fresh}, özeti boş ${noItems}`);
+console.log(`bildirim servisleri: ${[...hosts].map(([h, n]) => h + ' ' + n).join(', ') || '-'}`);
+ok(unk === 0, `bilinmeyen bildirim servisi: ${unk}`);
 
 // 6) Gruplar ve gelen kutuları (yalnızca sayı)
 console.log('\n== Gruplar ==');

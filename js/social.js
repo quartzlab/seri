@@ -31,7 +31,7 @@ async function nudge(b){
   b.disabled=true;
   try{
     await fb.setDoc(itRef(u,'n_'+gid+'_'+me),{type:'nudge',gid,gname:String(g.doc.name||''),gemoji:String(g.doc.emoji||''),from:me,fromName:String(my.nick||S.username||'').slice(0,20),at:fb.serverTimestamp()});
-    ping(u);
+    ping(u,'n_'+gid+'_'+me);
     if(!S.ndg||S.ndg.d!==today())S.ndg={d:today(),k:[]};
     S.ndg.k.push(ndKey(gid,u));save();
     b.classList.add('on');b.setAttribute('aria-label','Hatırlatıldı');
@@ -50,8 +50,9 @@ function gotNudges(list){
 /* Bildirim Worker'ı (worker/): gelen kutusuna yazınca haber verilir, alıcıya anında bildirim gider.
    Gövde düz metin (ön kontrol isteği olmasın); hata olursa dakikalık tur yine gönderir. */
 const PING='https://seri-push.im-muratdogan.workers.dev/ping';
-const ping=u=>{try{fetch(PING,{method:'POST',body:JSON.stringify({uid:u}),keepalive:true}).catch(()=>{})}catch(e){}};
-const send=(u,id,data)=>fb.setDoc(itRef(u,id),{...data,from:me,fromName:S.username,at:fb.serverTimestamp()}).then(r=>{ping(u);return r});
+/* Worker'a "şu öğeyi yazdım" der; kimlik belgesiyle (yalnızca öğeyi yazan tetikleyebilir) */
+const ping=(u,id)=>{try{const cu=auth&&auth.currentUser;if(!cu)return;cu.getIdToken().then(t=>fetch(PING,{method:'POST',body:JSON.stringify({uid:u,id,t}),keepalive:true})).catch(()=>{})}catch(e){}};
+const send=(u,id,data)=>fb.setDoc(itRef(u,id),{...data,from:me,fromName:S.username,at:fb.serverTimestamp()}).then(r=>{ping(u,id);return r});
 function inboxRow(x){
   const by=`<b style="font-weight:600">@${esc(x.fromName)}</b>`;
   const [ic,bg,ti,sub,yes]=x.type==='group'

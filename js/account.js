@@ -44,10 +44,13 @@ function mergeCloud(c){
   S.loginKey=c.loginKey||S.loginKey;
   S.recoveryPending=c.recoveryPending||S.recoveryPending||null;
   stampHabits(true);
-  /* bu cihazda bulutta olmayan bir şey kaldıysa gönderilmeli */
-  const pick=o=>JSON.stringify([(o.habits||[]).map(({undo,...h})=>h),o.groups||[],o.friends||{},o.gseen||{},o.grt||{},o.gone||{},o.frz||0]);
+  /* bu cihazda bulutta olmayan bir şey kaldıysa gönderilmeli. Sıra ve alan sırası farkı sayılmaz
+     (Firestore alanları kendi sırasıyla döndürür; sayılsaydı cihazlar durmadan birbirine yazardı) */
+  const pick=o=>cj([[...(o.habits||[])].map(({undo,...h})=>h).sort((a,b)=>a.id<b.id?-1:1),[...(o.groups||[])].sort(),o.friends||{},o.gseen||{},o.grt||{},o.gone||{},o.frz||0]);
   return pick(S)!==pick(c);
 }
+/* sıralı JSON: anahtar sırasından bağımsız karşılaştırma için */
+const cj=v=>Array.isArray(v)?'['+v.map(cj).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
 /* hesap belgesini canlı izle: başka cihazdaki işaretler (adım dozları dahil) uygulama açıkken de gelir */
 let userOff=null;
 function watchUser(){
@@ -56,11 +59,14 @@ function watchUser(){
   userOff=fb.onSnapshot(uRef(),s=>{
     if(s.metadata.hasPendingWrites||!s.exists()||!S.username)return;
     const before=JSON.stringify(S.habits),need=mergeCloud(s.data());
+    audit(); // gelen kayıtta kaçırılmış gün varsa
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
     if(JSON.stringify(S.habits)!==before)render();
-    if(need)queuePush();
+    /* güvenlik: bir hata yüzünden cihazlar birbirine durmadan yazmasın (dakikada en fazla 4 geri gönderim) */
+    if(need){const n=Date.now();wuPush=wuPush.filter(x=>n-x<60e3);if(wuPush.length<4){wuPush.push(n);queuePush()}else console.warn('eşitleme döngüsü durduruldu')}
   },()=>{});
 }
+let wuPush=[];
 function unwatchUser(){if(userOff)userOff();userOff=null}
 /* kurtarma e-postası doğrulandıysa giriş eşlemesini güncelle */
 async function syncRecovery(){
@@ -89,7 +95,7 @@ async function accountBoot(){
     }
     if(u instanceof Error||!u.exists){throw u}
     /* bulut kaydı yoksa silme: bu cihazdaki verilerle yeniden oluşturulur */
-    if(u.exists())mergeCloud(u.data());
+    if(u.exists()){mergeCloud(u.data());audit()}
     acctReady=true;save();render();syncRecovery();pushNow();watchUser();
   }catch(e){console.error('acct',e);acctReady=true}
 }

@@ -63,14 +63,16 @@ function load(){
 function markGone(k){S.gone=S.gone||{};S.gone[k]=Date.now()}
 function unGone(k){S.gone=S.gone||{};S.gone[k]=-Date.now()}
 /* alışkanlık başına değişiklik zamanı (h.mt): cihazlar arası eşitlemede hangi sürümün yeni olduğunu bu belirler.
-   save() her alışkanlığın son kaydedilen halini hatırlar, değişene şimdiki zamanı yazar. rec: yalnızca hatırla (buluttan gelen). */
+   save() her alışkanlığın son kaydedilen halini hatırlar, değişene şimdiki zamanı yazar. rec: yalnızca hatırla (buluttan gelen).
+   audit() save(true) ile kaydeder: kaçırılan günün kırılması yeni değişiklik sayılmaz, yoksa günlerce açılmamış bir cihazın
+   eski verisi öbür cihazdaki güncel seriyi ezerdi. Bulut verisi gelince audit yeniden çalışır. */
 let hSnap=null;
 function stampHabits(rec){
   const m=new Map(),now=Date.now();
   S.habits.forEach(h=>{const {mt,undo,...r}=h,j=JSON.stringify(r);if(!rec&&hSnap&&hSnap.get(h.id)!==j)h.mt=now;m.set(h.id,j)});
   hSnap=m;
 }
-function save(){stampHabits();S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush();queueNotif()}
+function save(quiet){stampHabits(quiet);S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: tarayıcı depolaması kapalı olabilir')}queuePush();queueNotif()}
 const find=id=>S.habits.find(h=>h.id===id);
 
 function addXP(n){
@@ -134,7 +136,7 @@ function audit(){
   };
   if(S.gundo)Object.keys(S.gundo).forEach(k=>{if(S.gundo[k].date!==today())delete S.gundo[k]});
   S.habits.forEach(h=>{
-    if(!per(h)&&stageUp(h).length)save();
+    if(!per(h)&&stageUp(h).length)save(true);
     if(per(h)){
       if(h.streak>0&&ivDue(h)<today()&&!tryFrz(h)){h.streak=0;h.breaks=(h.breaks||0)+1;broken.push(h)}
       if(h.undo&&h.undo.date!==today())delete h.undo;
@@ -147,11 +149,12 @@ function audit(){
     }
     if(h.undo&&h.undo.date!==today())delete h.undo;
   });
-  if(frozen.length){save();setTimeout(()=>showFrozen(frozen),broken.length?1200:500)}
+  if(frozen.length){save(true);setTimeout(()=>showFrozen(frozen),broken.length?1200:500)}
   if(broken.length){
-    save();
+    save(true);
     const h=broken[0],st=STAGES[h.stageIdx];
     setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(sch(h)?`${daysTxt(h.days)} günlerinde yaparak yeniden başla.`:iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.icon} ${st.name} bölümü baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
   }
+  stampHabits(true); // kaydedilmeden yapılan değişiklikler de (ör. bölüm başında seri sıfırlama) yeni sayılmasın
 }
 

@@ -411,5 +411,21 @@ test('hesap eşitleme: başka cihazda işaretlenen adım dozları gelir, yerelde
   assert.equal(r.b, 'Kitap oku', 'yerelde yeni olan korundu');
   assert.equal(r.need, true, 'yereldeki fark buluta gönderilir');
   assert.equal(r.again, false, 'aynıysa yeniden gönderilmez (cihazlar arası döngü yok)');
+  // alan ve dizi sırası farklı gelse de aynı sayılır (Firestore kendi sırasıyla döndürür)
+  assert.equal(await p.evaluate(() => {
+    const srt = o => Object.fromEntries(Object.keys(o).sort().reverse().map(k => [k, o[k]]));
+    return mergeCloud({ habits: S.habits.map(({ undo, ...h }) => srt(h)).reverse(), groups: [...S.groups], friends: S.friends, gseen: S.gseen, grt: S.grt || {}, gone: S.gone || {}, frz: S.frz || 0 });
+  }), false);
+  // günlerce açılmamış cihaz: kaçırılan gün yüzünden kırılan eski kopya, öbür cihazdaki güncel seriyi ezmez
+  const r2 = await p.evaluate(() => {
+    const h = find('b'), old = JSON.parse(JSON.stringify(h));
+    h.lastDate = '2026-12-05'; h.streak = 9; h.progress = 2; save(); const t0 = h.mt;
+    audit(); // yerel kopya bozulur ama değişiklik zamanı değişmez
+    const kept = h.mt === t0 && h.progress === 0;
+    const cloud = { habits: [{ ...old, lastDate: '2026-12-09', streak: 12, progress: 5, mt: t0 + 1000 }], updated: Date.now() };
+    mergeCloud(cloud); audit();
+    return { kept, p: find('b').progress, s: find('b').streak };
+  });
+  assert.deepEqual(r2, { kept: true, p: 5, s: 12 });
   await p.done();
 });

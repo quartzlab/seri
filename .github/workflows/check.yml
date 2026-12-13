@@ -1,0 +1,23 @@
+name: Denetim
+# Firebase sağlık denetimi: kullanım (okuma/yazma), kurallar, Worker, belge özetleri. Kişisel veri yazdırmaz (push/check.mjs).
+on:
+  push:
+    branches: [main]
+    paths: [push/check.mjs, .github/workflows/check.yml]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: push
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node check.mjs
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

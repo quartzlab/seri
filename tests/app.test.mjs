@@ -313,3 +313,42 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
   assert.ok(await p.evaluate(() => S.ndSeen > 0));
   await p.done();
 });
+
+test('hazır alışkanlık silindiri: kaydırınca ve dokununca doldurur, yazınca süzülür', async () => {
+  const p = await open({ habits: [] });
+  await p.evaluate(() => { localStorage.setItem('seri-sghint', '9'); openAdd(); });
+  await p.waitForTimeout(400);
+  assert.equal(await p.isVisible('#sgBox'), true);
+  assert.equal(await p.$$eval('#sgWheel .it', x => x.length), await p.evaluate(() => SUGS.length + 1));
+  assert.equal(await p.inputValue('#hName'), '', 'açılışta ad boş');
+  // kullanıcı kaydırır: Su iç (3. öneri) ortada durur
+  await p.evaluate(() => { sgUser = true; $('#sgWheel').scrollTop = 3 * SGH; });
+  await p.waitForFunction(() => $('#hName').value === 'Su iç');
+  let a = await p.evaluate(() => ({ e: addSel.emoji, c: addSel.color === COLORS[3], st: addSel.steps.map(x => [x.n, x.k]) }));
+  assert.deepEqual(a, { e: '💧', c: true, st: [['Bir bardak su', 6]] });
+  assert.equal(await p.$$eval('#stepList .stp:not(.add)', x => x.length), 1, 'adım formda görünür');
+  // Koşu satırına dokun: belirli günler gelir, adımlar temizlenir
+  await p.click('#sgWheel [data-sg="2"]');
+  await p.waitForFunction(() => $('#hName').value === 'Koşu');
+  a = await p.evaluate(() => ({ d: addSel.days, st: addSel.steps.length, out: $('#everyOut').textContent }));
+  assert.deepEqual(a, { d: [1, 3, 5], st: 0, out: 'Belirli günler' });
+  // "Kendim yazacağım": doldurulanlar geri alınır
+  await p.click('#sgWheel [data-sg="0"]');
+  await p.waitForFunction(() => $('#hName').value === '');
+  assert.deepEqual(await p.evaluate(() => [addSel.emoji, addSel.days.length]), ['🌱', 0]);
+  // yazınca süzülür, eşleşme yoksa gizlenir; seçilen öneriyle eklenir
+  await p.fill('#hName', 'ko');
+  assert.deepEqual(await p.$$eval('#sgWheel .it', x => x.map(e => e.textContent)), ['✏️Kendim yazacağım', '🏃KoşuPzt, Çar, Cum']);
+  await p.fill('#hName', 'zzz');
+  assert.equal(await p.isVisible('#sgBox'), false);
+  await p.fill('#hName', 'ko');
+  await p.click('#sgWheel [data-sg="1"]');
+  await p.waitForFunction(() => $('#hName').value === 'Koşu');
+  await p.click('#addBtn');
+  const h = await habit(p);
+  assert.deepEqual([h.name, h.emoji, h.days], ['Koşu', '🏃', [1, 3, 5]]);
+  // düzenlemede silindir yok
+  await p.evaluate(id => openEdit(id), h.id);
+  assert.equal(await p.isVisible('#sgBox'), false);
+  await p.done();
+});

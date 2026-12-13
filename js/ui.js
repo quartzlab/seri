@@ -282,8 +282,61 @@ function openAdd(){
   addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];addSel.inv=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
   $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
+  addSel.preset=null;sgIdx=0;sgUser=false;
   drawPickers();drawKind();cPop(false);
-  openModal('addModal');
+  openModal('addModal');drawSg();sgHint();
+}
+/* ---------- hazır alışkanlıklar: yeni eklemede silindir ----------
+   Ortada duran öneri (kullanıcı kaydırdıysa ya da dokunduysa) ad, simge, renk, sıklık ve adımları doldurur.
+   İlk satır "Kendim yazacağım": seçilince önerinin doldurduğu değerler geri alınır. Ada yazınca liste süzülür. */
+const [C_OR,C_SA,C_YE,C_MA,C_MO,C_PE]=COLORS;
+const SUGS=[
+  {e:'📚',n:'Kitap oku',c:C_OR},{e:'🏃',n:'Koşu',c:C_YE,days:[1,3,5]},{e:'💧',n:'Su iç',c:C_MA,k:6,sn:'Bir bardak su'},
+  {e:'🧘',n:'Meditasyon',c:C_MO},{e:'💪',n:'Spor',c:C_PE,days:[2,4,6]},{e:'🦷',n:'Diş ipi',c:C_MA},
+  {e:'😴',n:'Erken uyu',c:C_MO},{e:'🚶',n:'Yürüyüş',c:C_YE},{e:'🥗',n:'Sağlıklı beslen',c:C_YE},
+  {e:'📵',n:'Ekransız bir saat',c:C_PE},{e:'✍️',n:'Günlük yaz',c:C_SA},{e:'🗣️',n:'Yabancı dil',c:C_MA},
+  {e:'🙏',n:'Şükret',c:C_SA},{e:'🧹',n:'10 dakika toparla',c:C_OR},{e:'💊',n:'Vitamin al',c:C_OR},
+  {e:'🚭',n:'Sigarasız gün',c:C_PE},{e:'💰',n:'Harcamaları yaz',c:C_SA},{e:'🎸',n:'Enstrüman çal',c:C_MO},
+];
+const sgFreq=s=>s.days?daysTxt(s.days):s.k?`Günde ${s.k} kez`:'Her gün';
+const trl=s=>s.toLocaleLowerCase('tr');
+const SGH=42;
+let sgList=[],sgIdx=0,sgUser=false,sgT=0;
+function drawSg(){
+  const box=$('#sgBox'),w=$('#sgWheel'),v=$('#hName').value.trim(),q=trl(v);
+  if(addSel.editId){box.hidden=true;return}
+  sgList=q&&v!==addSel.preset?SUGS.filter(s=>trl(s.n).includes(q)):SUGS;
+  box.hidden=!sgList.length;
+  if(!addSel.preset)sgIdx=0;
+  w.innerHTML=[null,...sgList].map((s,i)=>`<button type="button" class="it" data-sg="${i}" role="option">${s?`<i>${emoHTML(s.e)}</i>${esc(s.n)}<small>${sgFreq(s)}</small>`:'<i>✏️</i>Kendim yazacağım'}</button>`).join('');
+  w.scrollTop=sgIdx*SGH;sgPaint();
+}
+function sgPaint(){
+  const w=$('#sgWheel'),st=w.scrollTop;
+  w.querySelectorAll('.it').forEach((el,i)=>{
+    const d=(i*SGH-st)/SGH,a=Math.min(Math.abs(d),3.2);
+    el.style.transform=`rotateX(${(-d*18).toFixed(1)}deg) scale(${(1-a*.06).toFixed(3)})`;el.style.opacity=(1-a*.24).toFixed(2);
+    el.classList.toggle('on',Math.abs(d)<.5);el.setAttribute('aria-selected',Math.abs(d)<.5);
+  });
+}
+function sgApply(i){
+  sgUser=false;if(i===sgIdx)return;sgIdx=i;
+  const s=i?sgList[i-1]:null;
+  if(s){
+    $('#hName').value=s.n;addSel.preset=s.n;addSel.emoji=s.e;addSel.color=s.c;addSel.every=1;
+    addSel.days=s.days?[...s.days]:[];addSel.steps=s.k?[{id:uid(),n:s.sn||s.n,k:s.k,t:Array(s.k).fill('')}]:[];
+  }else{
+    if(addSel.preset&&$('#hName').value===addSel.preset)$('#hName').value='';
+    addSel.preset=null;addSel.emoji='🌱';addSel.every=1;addSel.days=[];addSel.steps=[];
+  }
+  drawPickers();drawKind();
+}
+function sgSettle(){const i=Math.max(0,Math.min(sgList.length,Math.round($('#sgWheel').scrollTop/SGH)));if(sgUser)sgApply(i)}
+function sgHint(){ // ilk birkaç açılışta silindir hafifçe dönüp geri gelir: kaydırılabildiği anlaşılsın
+  const n=+(localStorage.getItem('seri-sghint')||0);if(n>=3||addSel.editId)return;
+  localStorage.setItem('seri-sghint',n+1);
+  const w=$('#sgWheel');
+  setTimeout(()=>{if(sgUser||sgIdx)return;w.scrollTo({top:SGH*1.4,behavior:'smooth'});setTimeout(()=>{if(!sgUser&&!sgIdx)w.scrollTo({top:0,behavior:'smooth'})},520)},650);
 }
 function cPop(o){$('#cPop').hidden=!o;$('#cBtn').setAttribute('aria-expanded',o)}
 function openEdit(id){
@@ -292,7 +345,7 @@ function openEdit(id){
   Object.assign(addSel,{editId:id,emoji:h.emoji,color:col(h.color),kind:'solo',mode:'solo',steps:(h.steps||[]).map(x=>({...x}))});
   $('#hName').value=h.name;
   $('#addTitle').textContent='Düzenle';$('#kindSeg').hidden=true;$('#stagesInfo').hidden=true;
-  drawPickers();drawKind();cPop(false);
+  drawPickers();drawKind();cPop(false);drawSg();
   openModal('addModal');
 }
 function drawPickers(){

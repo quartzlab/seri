@@ -37,6 +37,11 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     (`cPop(açık)`); renk seçince ya da dışarı dokununca kapanır. Ayrı "Renk" bölümü yok.
     Simge ipucu ("Simgeye dokunup…", `#emoHint.ehint`) gizli; `#emoInp` odaklanınca yavaşça belirir, odak gidince kaybolur.
     (`.hint` adı hesap ekranında başka iş için kullanılıyor; çakıştırma.)
+    Altında **hazır alışkanlık silindiri** (`#sgBox`/`#sgWheel`, yalnızca yeni eklemede): `SUGS` listesi (ad, emoji, renk,
+    isteğe bağlı `days` ya da `k` = günde kaç kez → tek adım). İlk satır "Kendim yazacağım" (açılışta ad boş). Kullanıcı kaydırıp
+    bırakınca ya da satıra dokununca (`sgUser`) `sgApply` ad, simge, renk, sıklık ve adımları doldurur (`addSel.preset`);
+    "Kendim yazacağım" bunları geri alır. Ada yazınca liste süzülür, eşleşme yoksa gizlenir. İlk 3 açılışta hafifçe dönüp geri
+    gelir (`sgHint`, `localStorage['seri-sghint']`). Silindir üstünde aşağı sürükleme pencereyi kapatmaz (`.wheel`).
   - Pencereler (`.modal`): arka plan 14 px bulanık. Aşağı sürükleyince kapanır (`main.js`); iniş süresi kalan yol ve
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.

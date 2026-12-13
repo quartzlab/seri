@@ -80,6 +80,18 @@ emo.addEventListener('focus',()=>$('#emoHint').classList.add('on'));
 emo.addEventListener('blur',()=>$('#emoHint').classList.remove('on'));
 emo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hName').focus()}});
 $('#hName').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit()});
+/* hazır alışkanlık silindiri */
+$('#hName').addEventListener('input',()=>{if(addSel.preset&&$('#hName').value!==addSel.preset){addSel.preset=null;sgIdx=0}drawSg()});
+(()=>{
+  const w=$('#sgWheel'),user=()=>{sgUser=true};
+  ['touchstart','pointerdown','wheel'].forEach(t=>w.addEventListener(t,user,{passive:true}));
+  w.addEventListener('scroll',()=>{requestAnimationFrame(sgPaint);clearTimeout(sgT);sgT=setTimeout(sgSettle,140)},{passive:true});
+  w.addEventListener('click',e=>{
+    const b=e.target.closest('[data-sg]');if(!b)return;
+    const i=+b.dataset.sg;sgUser=true;
+    if(Math.round(w.scrollTop/SGH)===i)sgApply(i);else w.scrollTo({top:i*SGH,behavior:'smooth'});
+  });
+})();
 $('#stName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveStep()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'))});
 
@@ -90,7 +102,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
   const reset=()=>{if(sh){sh.style.transition=sh.style.transform='';m.style.transition=m.style.background='';blur(m,'')}sh=null;on=false;dead=false;dy=0};
   document.addEventListener('touchstart',e=>{
     const s=e.target.closest('.modal.open .sheet');
-    if(!s||e.touches.length>1||innerWidth>=640||e.target.closest('input,textarea,select'))return;
+    if(!s||e.touches.length>1||innerWidth>=640||e.target.closest('input,textarea,select,.wheel'))return;
     sh=s;m=s.closest('.modal');y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;on=false;dead=false;
   },{passive:true});
   document.addEventListener('touchmove',e=>{

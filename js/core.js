@@ -23,7 +23,8 @@ const EMOJIS=['🏃','💧','📚','🧘','🥗','💪','😴','✍️','🎸','
 const COLORS=['#FF9F0A','#FFD60A','#30D158','#0A84FF','#BF5AF2','#FF375F'];
 const CNAMES=['Turuncu','Sarı','Yeşil','Mavi','Mor','Pembe'];
 const CMAP={'#ff6b4a':'#FF9F0A','#f5b041':'#FFD60A','#34d399':'#30D158','#38bdf8':'#0A84FF','#a78bfa':'#BF5AF2','#f472b6':'#FF375F'};
-const col=c=>CMAP[String(c||'').toLowerCase()]||c||'#8E7CFF';
+/* renk yalnızca #RRGGBB olabilir: başkasının yazdığı grup/davet rengi HTML'e süzülmeden girmesin */
+const col=c=>CMAP[String(c||'').toLowerCase()]||(/^#[0-9a-f]{6}$/i.test(c)?c:'#8E7CFF');
 const ink=c=>col(c)==='#FFD60A'?'#000':'#fff';
 const QUOTES=['Bugünün görevleri seni bekliyor','Seriyi koru','Tutarlılık > yoğunluk','Bir sonraki seviyeye az kaldı','Hedef: 40 gün'];
 const KEY='seri-v1';

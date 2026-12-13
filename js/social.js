@@ -11,7 +11,7 @@ function startInbox(){
   if(inboxOff){if(inboxUid===me)return;inboxOff();inboxOff=null}
   inboxUid=me;
   inboxOff=fb.onSnapshot(inRef(me),qs=>{
-    const items=[];qs.forEach(d=>items.push({id:d.id,...d.data()}));
+    const items=[];qs.forEach(d=>items.push(normIn({...d.data(),id:d.id})));
     gotNudges(items.filter(x=>x.type==='nudge'));
     items.filter(x=>x.type==='accept').forEach(x=>{
       if(!S.friends[x.from]){S.friends[x.from]=x.fromName;unGone('f:'+x.from);save();toast(`@${x.fromName} arkadaşlık isteğini kabul etti`)}
@@ -68,13 +68,14 @@ async function inboxYes(id){
     drop();toast(`@${x.fromName} artık arkadaşın`);drawFriends();return;
   }
   const gid=x.gid;
+  if(!gid){drop();toast('Bu davet geçersiz');return}
   if(S.groups.includes(gid)){drop();toast('Zaten bu gruptasın 👋');return}
   try{
     const s=await fb.getDoc(gRef(gid));
     if(!s.exists()){drop();toast('Bu grup artık yok');return}
     const ms_=await fb.getDocs(fb.collection(db,'groups',gid,'members'));
     if(ms_.docs.some(d=>d.id===me)){unGone('g:'+gid);S.groups.push(gid);save();watch(gid);drop();toast('Gruba geri döndün 👋');return}
-    showJoin(gid,s.data(),ms_.docs.map(d=>d.data().nick),drop);
+    showJoin(gid,normG(s.data()),ms_.docs.map(d=>normM(d.data()).nick),drop);
   }catch(e){console.error(e);toast('Grup açılamadı')}
 }
 async function addFriend(){

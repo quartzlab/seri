@@ -285,30 +285,30 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
     window.W = []; window.snap = null;
     fb = { doc: (_db, ...a) => a.join('/'), collection: (_db, ...a) => a.join('/'), setDoc: async (r, d) => { W.push([r, d]); },
       serverTimestamp: () => 0, onSnapshot: (_r, f) => { snap = f; return () => {}; }, deleteDoc: async () => {} };
-    db = {}; me = 'u1'; S.uid = 'u1'; cloudState = 'ok'; S.groups = ['g1'];
+    db = {}; me = 'u1'; S.uid = 'u1'; cloudState = 'ok'; S.groups = ['g1grup'];
     const t = today(), y = addDays(t, -1);
-    G.g1 = { loaded: true, doc: { name: 'Koşu', emoji: '🏃', color: COLORS[2], mode: 'solo', createdBy: 'u1', created: '2026-11-20', stageIdx: 0, progress: 0, streak: 0, best: 0, breaks: 0, mastered: false },
+    G.g1grup = { loaded: true, doc: { name: 'Koşu', emoji: '🏃', color: COLORS[2], mode: 'solo', createdBy: 'u1', created: '2026-11-20', stageIdx: 0, progress: 0, streak: 0, best: 0, breaks: 0, mastered: false },
       members: { u1: { nick: 'murat', lastDate: y, streak: 9, stageIdx: 1, progress: 2, total: 9, history: [] },
         u2: { nick: 'ayse', lastDate: y, streak: 6, stageIdx: 0, progress: 6, total: 6, history: [] },
         u3: { nick: 'can', lastDate: t, streak: 3, stageIdx: 0, progress: 3, total: 3, history: [t] } } };
-    openGroupDetail('g1');
+    openGroupDetail('g1grup');
   });
   assert.equal(await p.$$eval('#detailSheet [data-nudge]', x => x.map(b => b.dataset.to).join()), 'u2', 'yalnızca yapmamış diğer üye');
   await p.click('#detailSheet [data-nudge]');
   await p.waitForFunction(() => W.length === 1);
   const [r, d] = await p.evaluate(() => W[0]);
-  assert.equal(r, 'inbox/u2/items/n_g1_u1');
-  assert.deepEqual([d.type, d.gid, d.gname, d.fromName], ['nudge', 'g1', 'Koşu', 'murat']);
+  assert.equal(r, 'inbox/u2/items/n_g1grup_u1');
+  assert.deepEqual([d.type, d.gid, d.gname, d.fromName], ['nudge', 'g1grup', 'Koşu', 'murat']);
   assert.ok(await p.$('#detailSheet [data-nudge].on'));
   await p.waitForTimeout(100);
   assert.ok((globalThis.PINGS || []).includes('{"uid":"u2"}'), 'Worker\'a haber verilir');
   await p.click('#detailSheet [data-nudge]'); await p.waitForTimeout(100);
   assert.equal(await p.evaluate(() => W.length), 1, 'aynı gün ikinci kez gönderilmez');
-  await p.evaluate(() => { closeModal('detailModal'); openGroupDetail('g1'); });
+  await p.evaluate(() => { closeModal('detailModal'); openGroupDetail('g1grup'); });
   assert.ok(await p.$('#detailSheet [data-nudge].on'), 'yeniden açınca da gönderildi görünür');
   // gelen hatırlatma: bugün yapılmadıysa uyarı gösterilir, bir kez
   await p.evaluate(() => { startInbox(); const at = { toMillis: () => Date.now() - 60e3 };
-    snap({ forEach: f => f({ id: 'n_g1_u2', data: () => ({ type: 'nudge', gid: 'g1', gname: 'Koşu', from: 'u2', fromName: 'ayse', at }) }) }); });
+    snap({ forEach: f => f({ id: 'n_g1grup_u2', data: () => ({ type: 'nudge', gid: 'g1grup', gname: 'Koşu', from: 'u2', fromName: 'ayse', at }) }) }); });
   assert.match(await p.textContent('#toast'), /ayse hatırlattı: Koşu seni bekliyor/);
   assert.ok(await p.evaluate(() => S.ndSeen > 0));
   await p.done();
@@ -427,5 +427,22 @@ test('hesap eşitleme: başka cihazda işaretlenen adım dozları gelir, yerelde
     return { kept, p: find('b').progress, s: find('b').streak };
   });
   assert.deepEqual(r2, { kept: true, p: 5, s: 12 });
+  await p.done();
+});
+
+test('güvenlik: başkalarının yazdığı grup, üye ve davet verisi ekrana kod olarak basılmaz', async () => {
+  const p = await open({ habits: [], groups: ['GXSSgroup1'] });
+  const r = await p.evaluate(async () => {
+    window.PWN = 0;
+    const bad = '"><img src=x onerror="window.PWN=1">';
+    me = 'u1';
+    G.GXSSgroup1 = { doc: normG({ name: 'Grup', emoji: '💧', color: '#fff' + bad, mode: 'shared', streak: '<img src=x onerror="window.PWN=2">', lastDate: today(), stageIdx: 0, progress: 1 }),
+      members: { u1: normM({ nick: 'ben', lastDate: null }), u2: normM({ nick: 'kötü', total: '<img src=x onerror="window.PWN=3">', streak: bad, lastDate: today() }) }, loaded: true, unsub: [] };
+    INBOX = [normIn({ id: 'g_x_u2', type: 'group', gid: 'GXSSgroup1', gname: 'Davet', gemoji: '💧', gcolor: 'red' + bad, from: 'u2', fromName: 'kötü' })];
+    render(); openGroupDetail('GXSSgroup1');
+    await new Promise(r => setTimeout(r, 300));
+    return { pwn: window.PWN, imgs: document.querySelectorAll('img[src="x"]').length };
+  });
+  assert.deepEqual(r, { pwn: 0, imgs: 0 });
   await p.done();
 });

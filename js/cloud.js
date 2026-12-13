@@ -2,12 +2,29 @@
 /* ================= BULUT (Firebase) ================= */
 let fb=null,db=null,me=null,cloudState='loading',authM=null,auth=null;
 const G={};
+/* başka üyelerin yazdığı veri (grup, üyelik, gelen kutusu): ekrana basılmadan önce türler zorlanır (kurallar da denetler) */
+const DRE=/^\d{4}-\d{2}-\d{2}$/,GID_RE=/^[A-Za-z0-9]{6,24}$/;
+const nInt=(v,max=1e6)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.min(max,Math.max(0,v)):0};
+const nDay=v=>typeof v==='string'&&DRE.test(v)?v:null;
+function normStage(o){
+  const r={...(o||{})};
+  ['progress','streak','best','total','breaks'].forEach(k=>{if(k in r)r[k]=nInt(r[k])});
+  if('stageIdx' in r)r.stageIdx=nInt(r.stageIdx,3);
+  if('lastDate' in r)r.lastDate=nDay(r.lastDate);
+  if('mastered' in r)r.mastered=r.mastered===true;
+  if('history' in r)r.history=Array.isArray(r.history)?r.history.filter(nDay):[];
+  return r;
+}
+const normM=m=>{const r=normStage(m);r.nick=String(r.nick||'?').slice(0,20);return r};
+const normG=d=>{const r=normStage(d);r.name=String(r.name||'').slice(0,40);r.emoji=String(r.emoji||'').slice(0,40);r.color=col(r.color);r.mode=r.mode==='shared'?'shared':'solo';r.created=nDay(r.created);return r};
+const normIn=x=>({...x,type:String(x.type||''),from:String(x.from||''),fromName:String(x.fromName||'').slice(0,20),gid:GID_RE.test(x.gid)?x.gid:'',gname:String(x.gname||'').slice(0,40),gemoji:String(x.gemoji||'').slice(0,40),gcolor:col(x.gcolor)});
 /* grupların son hâli bu cihazda saklanır: açılışta buluttan beklemeden hemen görünür, sonra canlı veriyle güncellenir */
 const GC_KEY='seri-gcache';
 let GC={};try{GC=JSON.parse(localStorage.getItem(GC_KEY))||{}}catch(e){}
 let gcT=null;
 function saveGC(){clearTimeout(gcT);gcT=setTimeout(()=>{try{localStorage.setItem(GC_KEY,JSON.stringify(GC))}catch(e){}},400)}
-S.groups.forEach(gid=>{const c=GC[gid];if(c&&c.doc)G[gid]={doc:c.doc,members:c.members||{},loaded:true,cached:true,unsub:[]}});
+const normMs=o=>Object.fromEntries(Object.entries(o||{}).map(([u,m])=>[u,normM(m)]));
+S.groups.forEach(gid=>{const c=GC[gid];if(c&&c.doc)G[gid]={doc:normG(c.doc),members:normMs(c.members),loaded:true,cached:true,unsub:[]}});
 
 async function initCloud(){
   setTimeout(()=>{if(cloudState==='loading'){cloudState='err';render()}},20000);
@@ -52,14 +69,14 @@ function watch(gid){
   g.unsub.push(fb.onSnapshot(gRef(gid),{includeMetadataChanges:true},s=>{
     /* bağlantı zayıfken önbellekten gelen "yok" cevabı silinmiş demek değil: sunucu söyleyene kadar bekle */
     if(!s.exists()){if(s.metadata.fromCache)return;g.missing=true;render();return}
-    g.missing=false;g.doc=s.data();if(!s.metadata.fromCache)g.live=true;GC[gid]={...(GC[gid]||{}),doc:g.doc};saveGC();
+    g.missing=false;g.doc=normG(s.data());if(!s.metadata.fromCache)g.live=true;GC[gid]={...(GC[gid]||{}),doc:g.doc};saveGC();
     syncShared(gid);auditGroup(gid);render();
   },e=>{console.error(e);g.err=true;render()}));
   g.unsub.push(fb.onSnapshot(fb.collection(db,'groups',gid,'members'),{includeMetadataChanges:true},qs=>{
     const srv=!qs.metadata.fromCache;
     if(!srv&&(qs.empty||!qs.docs.some(d=>d.id===me))&&Object.keys(g.members).length)return;
     if(srv)g.srvM=true;
-    const m={};qs.forEach(d=>m[d.id]=d.data());
+    const m={};qs.forEach(d=>m[d.id]=normM(d.data()));
     g.members=m;g.err=false;
     g.loaded=true;
     if(!m[me]&&srv)reclaim(gid,m);
@@ -140,7 +157,7 @@ async function auditGroup(gid){
     }
     if(g.doc.mode==='shared'&&my&&!g.doc.mastered&&g.doc.progress>0&&(!g.doc.lastDate||g.doc.lastDate<y)){
       await fb.runTransaction(db,async tx=>{
-        const s=await tx.get(gRef(gid));const d=s.data();
+        const s=await tx.get(gRef(gid));const d=normStage(s.data());
         if(d.mastered||!(d.progress>0)||(d.lastDate&&d.lastDate>=y))return;
         tx.update(gRef(gid),{progress:0,streak:0,breaks:(d.breaks||0)+1});
       });
@@ -216,7 +233,7 @@ async function advanceShared(gid){
   let all=ms.size>0;ms.forEach(d=>{if(d.data().lastDate!==t)all=false});
   if(!all)return;
   const did=await fb.runTransaction(db,async tx=>{
-    const s=await tx.get(gRef(gid));const d=s.data();
+    const s=await tx.get(gRef(gid));const d=normStage(s.data());
     if(d.mastered||d.lastDate===t)return false;
     const cont=d.lastDate===y;
     let si=d.stageIdx||0,pr=(cont?(d.progress||0):0)+1;
@@ -277,10 +294,10 @@ async function handleHash(){
   try{
     const s=await fb.getDoc(gRef(gid));
     if(!s.exists()){toast('Grup bulunamadı, link hatalı olabilir');return}
-    const d=s.data();
+    const d=normG(s.data());
     const ms=await fb.getDocs(fb.collection(db,'groups',gid,'members'));
     if(ms.docs.some(x=>x.id===me)){unGone('g:'+gid);S.groups.push(gid);save();watch(gid);toast('Gruba geri döndün 👋');return}
-    showJoin(gid,d,ms.docs.map(x=>x.data().nick));
+    showJoin(gid,d,ms.docs.map(x=>normM(x.data()).nick));
   }catch(e){console.error(e);toast('Grup açılamadı')}
 }
 function showJoin(gid,d,nicks,after){

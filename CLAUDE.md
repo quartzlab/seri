@@ -160,6 +160,9 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   istek/kabul/davette gönderen adı gönderenin kullanıcı adı olmalı (`ownsName`), kabul ancak karşı taraf istek gönderdiyse,
   zaman sunucu saati. Grup, üyelik, bildirim ve kullanıcı adı belgelerine yalnızca listelenen alanlar yazılabilir
   (`keys().hasOnly`): yeni bir alan eklersen kurala da ekle, yoksa yazım reddedilir (Denetim'deki "Belge alanları" yardımcı olur).
+- `index.html` başında içerik güvenlik politikası (CSP): betik yalnızca kendi dosyalarımız, `www.gstatic.com` (Firebase SDK) ve
+  satır içi tek betiğin sha256 özeti; bağlantı kendi adresimiz, `*.googleapis.com` ve Worker. Satır içi betiği değiştirirsen özeti,
+  yeni bir dış kaynak eklersen CSP'yi güncelle; `app.test.mjs` her ihlali hata sayar. Sayfa çerçeve (iframe) içinde açılırsa gizlenir.
 - Depo herkese açık; iş akışı kayıtları da. Kayıtlara kişisel veri (kullanıcı adı, alışkanlık, abonelik) yazdırma.
   Bu dosyaya, gönderim iletilerine ve kayıtlara düzeltilmemiş güvenlik açığı yazma (saldırgana yol gösterir); onları
   Murat'a sohbette söyle.

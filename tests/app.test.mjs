@@ -25,13 +25,19 @@ async function open(state, { scheme = 'dark', desk = false, ua } = {}) {
   await ctx.route(/firebase|googleapis|gstatic|workers\.dev/, r => { if (/workers\.dev/.test(r.request().url())) (globalThis.PINGS = globalThis.PINGS || []).push(r.request().postData()); r.abort(); });
   if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('seri-v1')) localStorage.setItem('seri-v1', s); },
     JSON.stringify({ xp: 0, level: 1, groups: [], gseen: {}, ...state }));
+  // içerik güvenlik politikası (index.html) bir şeyi engellerse hata sayılır
+  await ctx.addInitScript(() => { window.CSPV = []; document.addEventListener('securitypolicyviolation', e => CSPV.push(e.violatedDirective + ' ' + e.blockedURI)); });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(URL_);
   await page.waitForTimeout(300);
-  page.done = async () => { assert.deepEqual(errors, [], 'sayfa hatası'); await ctx.close(); };
+  page.done = async () => {
+    assert.deepEqual(errors, [], 'sayfa hatası');
+    assert.deepEqual(await page.evaluate(() => window.CSPV || []).catch(() => []), [], 'güvenlik politikası ihlali');
+    await ctx.close();
+  };
   return page;
 }
 const habit = (p, i = 0) => p.evaluate(i => S.habits[i], i);

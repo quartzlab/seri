@@ -18,6 +18,8 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     Testlerde sayfa yenileme (`reload`) yerine kaydedilen durumla yeni sayfa aç: yük altında Chromium `localStorage`'ı
     yenilemeden önce yazmayabiliyor (kalıcılık testi bu yüzden kararsızdı). `app.test.mjs`, Worker'a giden `/ping`
     isteklerini engelleyip `globalThis.PINGS`'e kaydeder.
+    `tests/rules/`: Firestore kuralları gerçek öykünücüde (`cd tests/rules && npm install && npm test`, Java 21; "Testler"de ayrı iş).
+    Kural değişikliğinde önce bunu çalıştır: uygulamanın kendi yazımları geçmeli, saldırılar reddedilmeli.
     `sw.test.mjs`: servis çalışanı; eski sürümden (git `OLD_REF`) geçiş, internetsiz açılış ve yeni sürüm inince
     kendiliğinden yenileme (sunucu `patch` ile `core.js`'e ek yapar). Sayfa artık kendini yenileyebildiği için
     testlerde `evaluate` öncesi yüklemenin bitmesini bekle.
@@ -144,6 +146,17 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   (`sent.r_<id>`), toplu ve sabah hatırlatmasına girmez. Bildirimler kapalıysa `ensureNotif()` izni ister.
 - Adım dozları: `notifItems` saatli adımları `st` ([{id,n,k,t,c}]) ve `sdd` (sayıların günü) ile gönderir. Gönderici saati
   geçmiş, yapılmamış en son dozu bildirir; `sent.s_<id>_<adım>` = "gün doz saat".
+
+## Güvenlik
+- Başkalarının yazabildiği veri (grup belgesi, üyelikler, gelen kutusu) ekrana basılmadan önce `normG`/`normM`/`normIn`
+  (`cloud.js`) ile süzülür: sayılar sayıya, tarihler `YYYY-AA-GG`'ye, renk `col()` ile yalnızca `#RRGGBB`'ye zorlanır.
+  Bu alanları HTML'e yeni yerlerde basarken de bu süzülmüş halini kullan; metinler her zaman `esc()`.
+- Kurallar aynı türleri zorlar (`stageOk`, renk deseni); gelen kutusunda belge kimliği türe ve gönderene bağlı,
+  istek/kabul/davette gönderen adı gönderenin kullanıcı adı olmalı (`ownsName`), kabul ancak karşı taraf istek gönderdiyse,
+  zaman sunucu saati.
+- Depo herkese açık; iş akışı kayıtları da. Kayıtlara kişisel veri (kullanıcı adı, alışkanlık, abonelik) yazdırma.
+- Bilinen, düzeltilmemiş: `logins/{sha256(ad+şifre)}` okunabildiği için şifre tahmini Firebase Auth'un deneme sınırına
+  takılmadan yapılabilir (zayıf şifrelerde risk); `/ping` herkese açık (Worker kotası tüketilebilir); kullanıcı adı kapma.
 
 ## Dikkat
 - Firebase konsoluna ve kullanıcı verilerine bulut oturumundan erişilemez; bunlar için Murat'ın bilgisayarı

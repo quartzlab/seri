@@ -5,6 +5,20 @@ service cloud.firestore {
     function isMember(gid) {
       return exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid));
     }
+    function validGid(gid) { return gid is string && gid.matches('^[A-Za-z0-9]{6,24}$'); }
+    // Gönderen adı, gönderenin gerçek kullanıcı adı olmalı (başkası adına istek gönderilemesin)
+    function ownsName(n) {
+      return n is string && n.matches('^[a-z0-9_.]{3,20}$')
+        && get(/databases/$(database)/documents/usernames/$(n)).data.uid == request.auth.uid;
+    }
+    function optInt(d, k, mx) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] <= mx); }
+    // İlerleme alanları sayı/tarih/doğru-yanlış olmalı: başkalarının ekranında metin olarak görünmesin
+    function stageOk(d) {
+      return optInt(d, 'stageIdx', 3) && optInt(d, 'progress', 40)
+        && optInt(d, 'streak', 100000) && optInt(d, 'best', 100000) && optInt(d, 'total', 100000) && optInt(d, 'breaks', 100000)
+        && (!('lastDate' in d) || d.lastDate == null || (d.lastDate is string && d.lastDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('mastered' in d) || d.mastered is bool);
+    }
 
     // Kayıtlı kullanıcının serileri: yalnızca sahibi okur/yazar/siler.
     match /users/{uid} {
@@ -32,24 +46,39 @@ service cloud.firestore {
     }
 
     // Gelen kutusu: arkadaşlık isteği, kabul bildirimi, grup daveti, grupta hatırlatma (nudge).
+    // Belge kimliği türe ve gönderene bağlı (f_<gönderen>, a_<gönderen>, g_<grup>_<gönderen>, n_<grup>_<gönderen>): kişi başına tek belge.
+    // İstek, kabul ve davette gönderen adı gönderenin kullanıcı adı olmalı; kabul ancak karşı taraf istek gönderdiyse yazılır.
     // Hatırlatma: ikisi de grupta olmalı; aynı belge en erken 12 saatte bir yazılır.
-    // Yalnızca sahibi okur; gönderen kendi adına yazar; sahibi ya da gönderen siler.
+    // Zaman sunucu saati olmalı. Yalnızca sahibi okur; sahibi ya da gönderen siler.
     match /inbox/{uid}/items/{id} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow delete: if signedIn() && (request.auth.uid == uid || resource.data.from == request.auth.uid);
       allow create, update: if signedIn()
         && request.resource.data.from == request.auth.uid
         && (resource == null || resource.data.from == request.auth.uid)
-        && request.resource.data.type in ['friend', 'accept', 'group', 'nudge']
-        && (request.resource.data.type != 'nudge' || (
-          request.resource.data.gid is string
-          && isMember(request.resource.data.gid)
-          && exists(/databases/$(database)/documents/groups/$(request.resource.data.gid)/members/$(uid))
-          && request.resource.data.at == request.time
-          && (resource == null || request.time > resource.data.at + duration.value(12, 'h'))))
         && request.resource.data.keys().hasOnly(['type', 'from', 'fromName', 'gid', 'gname', 'gemoji', 'gcolor', 'at'])
+        && request.resource.data.at == request.time
         && request.resource.data.fromName is string
-        && request.resource.data.fromName.size() <= 20;
+        && request.resource.data.fromName.size() <= 20
+        && (
+          (request.resource.data.type == 'friend' && id == 'f_' + request.auth.uid
+            && ownsName(request.resource.data.fromName))
+          || (request.resource.data.type == 'accept' && id == 'a_' + request.auth.uid
+            && ownsName(request.resource.data.fromName)
+            && exists(/databases/$(database)/documents/inbox/$(request.auth.uid)/items/$('f_' + uid)))
+          || (request.resource.data.type == 'group' && validGid(request.resource.data.gid)
+            && id == 'g_' + request.resource.data.gid + '_' + request.auth.uid
+            && ownsName(request.resource.data.fromName)
+            && isMember(request.resource.data.gid)
+            && request.resource.data.gname is string && request.resource.data.gname.size() <= 40
+            && request.resource.data.gemoji is string && request.resource.data.gemoji.size() <= 40
+            && request.resource.data.gcolor is string && request.resource.data.gcolor.matches('^#[0-9A-Fa-f]{6}$'))
+          || (request.resource.data.type == 'nudge' && validGid(request.resource.data.gid)
+            && id == 'n_' + request.resource.data.gid + '_' + request.auth.uid
+            && isMember(request.resource.data.gid)
+            && exists(/databases/$(database)/documents/groups/$(request.resource.data.gid)/members/$(uid))
+            && (resource == null || request.time > resource.data.at + duration.value(12, 'h')))
+        );
     }
 
     // Bildirim aboneliği ve ayarları: yalnızca sahibi. Gönderici (GitHub Actions) yönetici hesabıyla okur.
@@ -65,15 +94,21 @@ service cloud.firestore {
     match /groups/{gid} {
       // Grup sadece linkini bilen tarafından okunabilir; listelenemez
       allow get: if signedIn();
-      allow create: if signedIn()
+      allow create: if signedIn() && validGid(gid)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 40
-        && request.resource.data.mode in ['solo', 'shared'];
+        && request.resource.data.emoji is string
+        && request.resource.data.emoji.size() <= 40
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9A-Fa-f]{6}$')
+        && request.resource.data.mode in ['solo', 'shared']
+        && stageOk(request.resource.data);
       allow update: if signedIn() && isMember(gid)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['stageIdx', 'progress', 'lastDate', 'streak', 'best', 'breaks', 'mastered', 'seen']);
+             .hasOnly(['stageIdx', 'progress', 'lastDate', 'streak', 'best', 'breaks', 'mastered', 'seen'])
+        && stageOk(request.resource.data);
 
       match /members/{uid} {
         allow read: if signedIn();
@@ -82,7 +117,9 @@ service cloud.firestore {
           && request.resource.data.nick is string
           && request.resource.data.nick.size() > 0
           && request.resource.data.nick.size() <= 20
-          && request.resource.data.history.size() <= 400;
+          && request.resource.data.history is list
+          && request.resource.data.history.size() <= 400
+          && stageOk(request.resource.data);
         // Kendi kaydını silebilir; kimliği yenilenen kişi eski kaydını kaldırabilir
         allow delete: if signedIn() && (request.auth.uid == uid
           || (exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid))

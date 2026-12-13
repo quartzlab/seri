@@ -1,5 +1,5 @@
 name: Denetim
-# Firebase sağlık denetimi: kullanım (okuma/yazma), kurallar, Worker, belge özetleri. Kişisel veri yazdırmaz (push/check.mjs).
+# Firebase sağlık denetimi: yazma döngüsü (2 dk canlı izleme), kurallar, Worker, belge özetleri. Kişisel veri yazdırmaz (push/check.mjs).
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: push

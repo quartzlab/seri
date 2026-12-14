@@ -61,14 +61,14 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
     bırakma hızına göre 360–560 ms, bulanıklık çekişle azalır.
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
   - Bölümler kartı (`stageRows`): tek satır ilerleme yolu 7 – 14 – 21 – 40 (`.trk`/`.tsg`/`.tnd`); geçilen bölüm dolu,
-    bulunulan halka (çizgisi ilerleme kadar dolu), açılmayanlar kilitli; üstte bölüm adı ve `cum(h)/gün`. Kişisel ve grup detayında.
+    bulunulan halka (çizgisi ilerleme kadar dolu), açılmayanlar kilitli; üstte "14 günlük seri · hedefe 2 gün" ve `cum(h)/gün`. Kişisel ve grup detayında.
   - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından bölümler (ya da sıklık) ve
     hatırlatma (grup detayında ilerleme halkasının altında harita, bölümler, sonra üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
     kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
 ## Oyun mantığı
-- Günlük seri bölümleri (`STAGES`): Kıvılcım 7 → Alev 14 → Yıldız 21 → Efsane 40 gün, **birikimli** (önceki günler sayılır,
-  Efsane toplam 40 gün). Kayıtta `progress` = bulunulan bölümde geçen gün; bölüm uzunluğu `sLen` (7, 7, 7, 19), ekranda
+- Günlük seri bölümleri (`STAGES`): 7 → 14 → 21 → 40 gün, **birikimli** (önceki günler sayılır, son hedef toplam 40 gün).
+  Ekranda adlarıyla değil "N günlük seri" diye anılır (Kıvılcım/Alev/Yıldız/Efsane adları bilerek kaldırıldı; `STAGES[].name` okunmuyor). Kayıtta `progress` = bulunulan bölümde geçen gün; bölüm uzunluğu `sLen` (7, 7, 7, 19), ekranda
   gösterilen `cum(h)` ("12/14"). Bölüm atlama `stageUp(o)` (taşan ilerlemeyi sonraki bölüme aktarır; eski ölçüyle kaydedilmiş
   kayıtları da düzeltir). Bir gün atlanırsa bulunduğun bölüm baştan başlar (`audit()`; birikimli sayı önceki hedefe döner).
 - **Seri dondurma yok** (eklenmişti, bilerek kaldırıldı): kaçırılan gün seriyi bozar. Eski kayıtlarda kalan `h.frz`, `h.undo.fe`

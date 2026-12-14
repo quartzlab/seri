@@ -165,7 +165,7 @@ test('detayda bölümler ilerleme yolu: geçilen dolu, bulunulan halka, diğerle
   await p.evaluate(() => openDetail(S.habits[0].id));
   const r = await p.$$eval('#detailSheet .tnd', x => x.map(e => e.className.replace('tnd', '').trim() + ':' + e.textContent));
   assert.deepEqual(r, ['on:7', 'cur:14', ':21', ':40']);
-  assert.match(await p.$eval('#detailSheet .trk .tp', e => e.textContent), /Alev.*12\/14/);
+  assert.match(await p.$eval('#detailSheet .trk .tp', e => e.textContent), /14 günlük seri · hedefe 2 gün.*12\/14/);
   assert.equal(await p.$$eval('#detailSheet .tsg i', x => x.map(e => e.style.width).join()), '100%,71%,0%,0%');
   await p.done();
 });

@@ -135,7 +135,7 @@ function syncShared(gid){
     
     setTimeout(()=>{const v=groupView(gid);if(v)celebrate(v,st,up)},500);
   }else if(br>prev.br){
-    setTimeout(()=>toast(`💔 ${g.doc.emoji} ${g.doc.name}: biri bir günü kaçırdı, grup bölümü baştan başlıyor.`),500);
+    setTimeout(()=>toast(`💔 ${g.doc.emoji} ${g.doc.name}: biri bir günü kaçırdı, grup hedefi baştan başlıyor.`),500);
   }
 }
 
@@ -151,7 +151,7 @@ async function auditGroup(gid){
       if(g.doc.mode==='solo'&&!my.mastered&&my.progress>0){
         up.progress=0;up.breaks=(my.breaks||0)+1;
         const st=STAGES[my.stageIdx||0];
-        setTimeout(()=>toast(`😢 ${g.doc.emoji} ${g.doc.name}: seri bozuldu. ${st.icon} ${st.name} baştan.`),700);
+        setTimeout(()=>toast(`😢 ${g.doc.emoji} ${g.doc.name}: seri bozuldu. ${st.days} günlük hedef baştan başlıyor.`),700);
       }
       if(Object.keys(up).length)await fb.updateDoc(mRef(gid),up);
     }

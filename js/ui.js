@@ -368,7 +368,7 @@ function drawKind(){
     ?`${daysLong(ds)} yap. Seçili bir günü kaçırırsan seri sıfırlanır; diğer günler seriyi etkilemez. Bölümler yok, seanslar sayılır.`
     :addSel.kind!=='group'&&n>1
     ?`En geç ${n} günde bir yap; erken yapmak da sayılır. Süre dolarsa seri sıfırlanır. Bu seride bölümler yok, seanslar sayılır.`
-    :'Her bölümü bitirince sıradaki açılır: 7 → 14 → 21 → 40 gün. Bir gün atlarsan bulunduğun bölüm baştan başlar.';
+    :'Her hedefi bitirince sıradaki açılır: 7 → 14 → 21 → 40 günlük seri. Bir gün atlarsan bulunduğun hedef baştan başlar.';
   setAddBtn();
 }
 function setAddBtn(){$('#addBtn').textContent=addSel.editId?'Kaydet':addSel.kind==='group'?'Oluştur':'Ekle'}
@@ -384,8 +384,8 @@ function stageRows(h,c){
     return `<span class="tsg"><i style="width:${f}%"></i></span><span class="tnd ${cls}">${i<i0?sym(i,ink(c),15):i===i0?sym(i,c,15):lk}<em>${s.days}</em></span>`;
   }).join('');
   const s=STAGES[Math.min(i0,3)];
-  const top=h.mastered?`${sym(3,'#FFD60A',15)}Efsane tamamlandı<b>${STAGES[3].days}/${STAGES[3].days}</b>`
-    :`${sym(i0,c,15)}${s.name} <small>· şu an buradasın</small><b>${cum(h)}/${s.days}</b>`;
+  const top=h.mastered?`${sym(3,'#FFD60A',15)}40 günlük seri tamam<b>${STAGES[3].days}/${STAGES[3].days}</b>`
+    :`${sym(i0,c,15)}${s.days} günlük seri <small>· hedefe ${s.days-cum(h)} gün</small><b>${cum(h)}/${s.days}</b>`;
   return `<div class="trk" style="--c:${c}"><div class="tp">${top}</div><div class="tbar">${bar}</div></div>`;
 }
 /* serinin başlangıcından bu yana geçen gün (haritanın başlığı ve konumu için) */
@@ -445,14 +445,14 @@ function openGroupDetail(gid){
     const score=m=>(m.mastered?4:(m.stageIdx||0))*100+(m.progress||0);
     rows=ents.sort((a,b)=>score(b[1])-score(a[1])||((b[1].streak||0)-(a[1].streak||0))).map(([u,m],i)=>{
       const s=STAGES[Math.min(m.stageIdx||0,3)];
-      const where=m.mastered?'Efsane tamam':`${s.name} ${cum(m)}/${s.days} · ${m.streak||0} gün seri`;
+      const where=m.mastered?'40 günlük seri tamam':`${cum(m)}/${s.days} gün · ${m.streak||0} gün seri`;
       return `<div class="mrow"><span class="rk">${i+1}</span><span class="av2" style="background:${nickColor(m.nick)}">${esc(initial(m.nick))}</span><span class="t">${esc(m.nick)}${u===me?' <span style="color:var(--sec)">(sen)</span>':''}<small>${where}</small></span>${right(u,m)}</div>`;
     }).join('');
   }
   $('#detailSheet').innerHTML=shead('',`<button class="gbtn" data-share="${gid}" aria-label="Davet et">${IC.share}</button>`)+`
     <div class="dh c"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>${h.shared?'Ortak seri':'Herkes kendi serisi'} · ${ents.length} kişi</p></div></div>
     <div class="card pcard"><span class="ring"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="9"/>${prog?`<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`:''}</svg><b>${prog}/${st.days}</b></span>
-      <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'Efsane':st.name+' bölümü'}</span><span class="ps">${ps}</span></span></div>
+      <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'40 günlük seri tamam':st.days+' günlük seri'}</span><span class="ps">${ps}</span></span></div>
     <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>
     <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
     <span class="lbl">${h.shared?'Bugün':'Sıralama'}</span><div class="card">${rows}</div>
@@ -476,11 +476,11 @@ function celebrate(h,st){
   const c=col(h.color);
   let body;
   if(h.mastered){
-    body=`<div class="big" style="background:#FFD60A">${sym(3,'#000',60)}</div><div class="eye" style="color:#C9A400">Tüm bölümler tamam</div><h2>Efsane</h2>
-      <p>${esc(h.emoji)} ${esc(h.name)}: 40 gün üst üste ${h.shared?'birlikte yaptınız':'yaptın'}, bütün bölümler tamam.</p>`;
+    body=`<div class="big" style="background:#FFD60A">${sym(3,'#000',60)}</div><div class="eye" style="color:#C9A400">Bütün hedefler tamam</div><h2>40 günlük seri</h2>
+      <p>${esc(h.emoji)} ${esc(h.name)}: 40 gün üst üste ${h.shared?'birlikte yaptınız':'yaptın'}, bütün hedefler tamam.</p>`;
   }else{
     const nx=STAGES[h.stageIdx];
-    body=`<div class="big" style="background:${c}">${sym(h.stageIdx,ink(c),60)}</div><div class="eye" style="color:${c}">Yeni bölüm açıldı</div><h2>${nx.name}</h2>
+    body=`<div class="big" style="background:${c}">${sym(h.stageIdx,ink(c),60)}</div><div class="eye" style="color:${c}">Hedef tamam</div><h2>${st.days} günlük seri</h2>
       <p>${esc(h.emoji)} ${esc(h.name)}: ${st.days} gün üst üste ${h.shared?'birlikte yaptınız':'yaptın'}. Sıradaki hedef ${nx.days} gün.</p>`;
   }
   $('#celebSheet').innerHTML=`<div class="cel">${body}${pathHTML(h,c)}<button class="pbtn full" data-close style="background:${h.mastered?'#FFD60A':c};color:${h.mastered?'#000':ink(c)}">Devam</button></div>`;

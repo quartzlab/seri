@@ -126,7 +126,7 @@ function audit(){
   if(broken.length){
     save(true);
     const h=broken[0],st=STAGES[h.stageIdx];
-    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(sch(h)?`${daysTxt(h.days)} günlerinde yaparak yeniden başla.`:iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.icon} ${st.name} bölümü baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
+    setTimeout(()=>toast(`😢 ${h.emoji} ${h.name}: seri bozuldu. `+(sch(h)?`${daysTxt(h.days)} günlerinde yaparak yeniden başla.`:iv(h)?`${everyTxt(h.every)} yaparak yeniden başla.`:`${st.days} günlük hedef baştan başlıyor.`)+(broken.length>1?` (+${broken.length-1} alışkanlık daha)`:'')),600);
   }
   stampHabits(true); // kaydedilmeden yapılan değişiklikler de (ör. bölüm başında seri sıfırlama) yeni sayılmasın
 }

@@ -300,7 +300,7 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
     openGroupDetail('g1grup');
   });
   assert.equal(await p.$$eval('#detailSheet [data-nudge]', x => x.map(b => b.dataset.to).join()), 'u2', 'yalnızca yapmamış diğer üye');
-  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 2), ['Senin ilk 12 haftan', 'Sıralama'], 'harita üyelerin üstünde');
+  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 3), ['Senin ilk 12 haftan', 'Senin bölümlerin', 'Sıralama'], 'harita ve bölümler üyelerin üstünde');
   await p.click('#detailSheet [data-nudge]');
   await p.waitForFunction(() => W.length === 1);
   const [r, d] = await p.evaluate(() => W[0]);

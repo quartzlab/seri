@@ -63,7 +63,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Bölümler kartı (`stageRows`): tek satır ilerleme yolu 7 – 14 – 21 – 40 (`.trk`/`.tsg`/`.tnd`); geçilen bölüm dolu,
     bulunulan halka (çizgisi ilerleme kadar dolu), açılmayanlar kilitli; üstte bölüm adı ve `cum(h)/gün`. Kişisel ve grup detayında.
   - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından bölümler (ya da sıklık) ve
-    hatırlatma (grup detayında ilerleme halkasının altında harita, sonra üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
+    hatırlatma (grup detayında ilerleme halkasının altında harita, bölümler, sonra üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
     kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
 ## Oyun mantığı

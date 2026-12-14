@@ -454,9 +454,9 @@ function openGroupDetail(gid){
     <div class="card pcard"><span class="ring"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="9"/>${prog?`<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`:''}</svg><b>${prog}/${st.days}</b></span>
       <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'Efsane':st.name+' bölümü'}</span><span class="ps">${ps}</span></span></div>
     <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>
+    <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
     <span class="lbl">${h.shared?'Bugün':'Sıralama'}</span><div class="card">${rows}</div>
     ${h.mastered?'':rtCard(gid,true)}
-    <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
     ${inviteHTML(gid,h)}
     <div class="card" style="margin-top:24px">
       ${canGUndo(gid)?`<button class="act" data-gundo="${gid}">Bugünü geri al</button>`:''}

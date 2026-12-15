@@ -83,15 +83,20 @@ async function ensureNotif(){
 /* alışkanlık başına hatırlatma saati: kişiselde h.rt, grupta S.grt[gid]; '' = kapalı (cihazlar arası birleşmede geri gelmesin) */
 const rtGet=(id,group)=>(group?(S.grt||{})[id]:(find(id)||{}).rt)||'';
 function rtSet(id,group,v){if(group)S.grt={...(S.grt||{}),[id]:v};else{const h=find(id);if(h)h.rt=v}save()}
-function rtCard(id,group){
+/* detay başlığındaki zil: dokununca açma düğmesi ve saat küçük menüde (rtOpen) */
+let rtOpen=false;
+function rtBell(id,group){
   if(!nfSupported()||!nfStandalone())return '';
-  const v=rtGet(id,group),on=!!v&&nf().on;
-  return `<div id="rtCard"><span class="lbl">Hatırlatma</span><div class="card">
-    <label class="irow"><span class="t">Hatırlat<small>Bugün işaretlemediysen seçtiğin saatte</small></span><input type="checkbox" class="sw" data-rt="${esc(id)}" data-g="${group?1:''}" ${on?'checked':''}></label>
-    ${on?`<label class="irow"><span class="t">Saat</span><input type="time" data-rtt="${esc(id)}" data-g="${group?1:''}" value="${v}"></label>`:''}
-  </div></div>`;
+  const h=group?groupView(id):find(id);if(!h||h.mastered)return '';
+  const v=rtGet(id,group),on=!!v&&nf().on,c=col(h.color),g=group?1:'';
+  return `<span class="rtw" id="rtWrap"><button class="gbtn rtb${on?' on':''}" data-rtb style="--c:${c};--k:${ink(c)}" aria-label="Hatırlatma${on?' '+v:''}" aria-expanded="${rtOpen}">${IC.bell}</button>
+    <div class="rtpop"${rtOpen?'':' hidden'}><label class="irow"><span class="t">Hatırlat<small>Bugün işaretlemediysen seçtiğin saatte</small></span><input type="checkbox" class="sw" data-rt="${esc(id)}" data-g="${g}" ${on?'checked':''}></label>
+    ${on?`<label class="irow"><span class="t">Saat</span><input type="time" data-rtt="${esc(id)}" data-g="${g}" value="${v}"></label>`:''}</div></span>`;
 }
-function redrawRt(id,group){const c=$('#rtCard');if(c)c.outerHTML=rtCard(id,group)}
+function redrawRt(id,group){
+  const w=$('#rtWrap');if(w)w.outerHTML=rtBell(id,group);
+  const s=$('#dhSub'),h=!group&&find(id);if(s&&h)s.textContent=dhSub(h);
+}
 function openNotif(){
   const sh=$('#acctSheet'),n=nf(),sw=(k,v)=>`<input type="checkbox" class="sw" data-nf="${k}" ${v?'checked':''}>`;
   let body;
@@ -134,7 +139,7 @@ document.addEventListener('change',e=>{
     ensureNotif().then(ok=>{if(ok)rtSet(id,g,rtGet(id,g)||'20:00');redrawRt(id,g)});
     return;
   }
-  if(t.matches('[data-rtt]')&&t.value)rtSet(t.dataset.rtt,!!t.dataset.g,t.value);
+  if(t.matches('[data-rtt]')&&t.value){rtSet(t.dataset.rtt,!!t.dataset.g,t.value);const s=$('#dhSub'),h=!t.dataset.g&&find(t.dataset.rtt);if(s&&h)s.textContent=dhSub(h)}
 });
 
 

@@ -62,9 +62,12 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   - Üst köşe: hesap düğmesi gri (hesap varken baş harfli gri daire `.av0`), ekleme düğmesi `--acc`; ikisi aynı renk olmasın.
   - Bölümler kartı (`stageRows`): tek satır ilerleme yolu 7 – 14 – 21 – 40 (`.trk`/`.tsg`/`.tnd`); geçilen bölüm dolu,
     bulunulan halka (çizgisi ilerleme kadar dolu), açılmayanlar kilitli; üstte "14 günlük seri · hedefe 2 gün" ve `cum(h)/gün`. Kişisel ve grup detayında.
-  - Detay: başlığın altında adımlar (varsa), sonra 12 haftalık harita, ardından bölümler (ya da sıklık) ve
-    hatırlatma (grup detayında ilerleme halkasının altında harita, bölümler, sonra üyeler); özet/istatistik kartları (en iyi seri, toplam, bozulan) bilerek
-    kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
+  - Detay (sadeleştirildi): başlık altı `dhSub` ("12 gün seri · hatırlatma 21:00"), adımlar (varsa), sonra **tek kart**: harita,
+    ince çizgi (`.hsep`), bölümler yolu (ya da sıklık satırları); bölüm başlıkları yok. Grup detayında ilerleme halkası, bu kart,
+    sonra üyeler. Hatırlatma ayrı kart değil: üst köşede Düzenle'nin (grupta Davet'in) yanında zil (`rtBell`, `#rtWrap`, saat
+    seçiliyse alışkanlık renginde dolu), dokununca açma düğmesi ve saat küçük menüde (`rtOpen`; dışarı dokununca kapanır).
+    "Alışkanlığı sil" Düzenle ekranının altında (`#delBox`, yalnızca düzenlemede). Özet/istatistik kartları (en iyi seri, toplam,
+    bozulan) bilerek kaldırıldı, veriler (`best`, `total`, `breaks`) duruyor.
 
 ## Oyun mantığı
 - Günlük seri bölümleri (`STAGES`): 7 → 14 → 21 → 40 gün, **birikimli** (önceki günler sayılır, son hedef toplam 40 gün).
@@ -87,7 +90,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
   Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`; satırın sağ kenarına hizalı, geniş ekranda da). Adım ayarı `#stepModal`
   (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.
-- Detaydaki 12 haftalık harita serinin ilk gününden başlar (sol üst); 84 günü geçince haftalık kayar.
+- Detaydaki harita satır başına 14 gün, serinin ilk gününden başlar (sol üst); 2 satırla başlar, 12 haftada 6 satıra büyür, sonra iki haftada bir kayar.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
   Grup kurarken arkadaşlar seçilebilir (`drawInv`, `addSel.inv`); kurulunca onlara davet gider (`sendInvites`).
 - **Hatırlat**: grup detayında bugün yapmamış diğer üyelerin yanında zil düğmesi (`.ib`, gönderilince yeşil).
@@ -145,7 +148,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
 - **Ana ekrana ekle**: Hesap ekranında Bildirimler'in üstünde satır (`a2hsCard`, `notif.js`; ana ekran uygulamasında gizli).
   Android/Chrome'da tarayıcının yükleme penceresi (`beforeinstallprompt` → `instEv`); iPhone'da ve pencere gelmezse adım ekranı
   (`openA2hs`: iOS Paylaş → Ana Ekrana Ekle, Android ⋮ → Uygulamayı yükle). Web sayfası iOS'ta kendini ekleyemez.
-- Alışkanlık başına hatırlatma: detayda "Hatırlatma" kartı (`rtCard`). Kişiselde `h.rt`, grupta `S.grt[gid]`
+- Alışkanlık başına hatırlatma: detayın üst köşesindeki zil menüsü (`rtBell`). Kişiselde `h.rt`, grupta `S.grt[gid]`
   (`''` = kapalı, `users/{uid}.grt` ile cihazlar arası). Saati olanlar o saatte tek başına bildirilir
   (`sent.r_<id>`), toplu ve sabah hatırlatmasına girmez. Bildirimler kapalıysa `ensureNotif()` izni ister.
 - Adım dozları: `notifItems` saatli adımları `st` ([{id,n,k,t,c}]) ve `sdd` (sayıların günü) ile gönderir. Gönderici saati

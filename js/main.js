@@ -5,6 +5,8 @@ document.addEventListener('click',e=>{
   let b;
   if(!t.closest('#cPop')&&!$('#cPop').hidden&&!t.closest('#cBtn'))cPop(false);
   if(t.closest('#cBtn'))return cPop($('#cPop').hidden);
+  if(rtOpen&&!t.closest('#rtWrap')){rtOpen=false;const p=$('#rtWrap .rtpop');if(p)p.hidden=true}
+  if(b=t.closest('[data-rtb]')){rtOpen=!rtOpen;b.setAttribute('aria-expanded',rtOpen);$('#rtWrap .rtpop').hidden=!rtOpen;return}
   if(b=t.closest('[data-stinfo]')){
     const s2=b.closest('[data-step]');if(lpDone){lpDone=false;return}
     noteOpen=noteOpen===b.dataset.stinfo?null:b.dataset.stinfo;stepRedraw(s2,s2.dataset.step.split('|')[0]);return}
@@ -54,7 +56,7 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-forget]')){const id=b.dataset.forget;unwatch(id);markGone('g:'+id);S.groups=S.groups.filter(x=>x!==id);save();render();return}
   if(b=t.closest('[data-leave]')){if(confirm('Gruptan ayrılmak istiyor musun? Bu gruptaki ilerlemen silinir.'))leaveGroup(b.dataset.leave);return}
   if(b=t.closest('[data-del]')){
-    if(confirm('Bu alışkanlık ve tüm geçmişi silinsin mi?')){markGone(b.dataset.del);S.habits=S.habits.filter(h=>h.id!==b.dataset.del);save();pushNow();closeModal('detailModal');render();toast('Silindi')}
+    if(confirm('Bu alışkanlık ve tüm geçmişi silinsin mi?')){markGone(b.dataset.del);S.habits=S.habits.filter(h=>h.id!==b.dataset.del);save();pushNow();closeModal('detailModal');closeModal('addModal');render();toast('Silindi')}
     return;
   }
   if(b=t.closest('[data-again]')){

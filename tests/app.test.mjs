@@ -152,7 +152,7 @@ test('seri dondurma yok: 7. günde hak verilmez, kaçırılan gün seriyi bozar,
   await p.evaluate(() => openDetail(S.habits[0].id));
   assert.equal(await p.$$eval('#detailSheet .heat i.fz', x => x.length), 0);
   assert.match(await p.$eval('#detailSheet', e => e.textContent), /^(?!.*[Dd]ondurma)/s);
-  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 2), ['İlk 12 hafta', 'Bölümler'], 'harita başlığın hemen altında');
+  assert.equal(await p.$$eval('#detailSheet .card .heat + .hsep + .trk', x => x.length), 1, 'harita ve bölümler tek kartta');
   await p.done();
   // belirli günler (pzt, çar): çarşamba kaçırıldı → seri bozulur
   p = await open({ frz: 2, habits: [H({ days: [1, 3], streak: 3, lastDate: ago(3) })] });
@@ -167,6 +167,35 @@ test('detayda bölümler ilerleme yolu: geçilen dolu, bulunulan halka, diğerle
   assert.deepEqual(r, ['on:7', 'cur:14', ':21', ':40']);
   assert.match(await p.$eval('#detailSheet .trk .tp', e => e.textContent), /14 günlük seri · hedefe 2 gün.*12\/14/);
   assert.equal(await p.$$eval('#detailSheet .tsg i', x => x.map(e => e.style.width).join()), '100%,71%,0%,0%');
+  await p.done();
+});
+
+test('sade detay: alt başlıkta seri, zil menüsünde hatırlatma, silme Düzenle ekranında, harita büyür', async () => {
+  const p = await open({ notif: { on: true }, habits: [H({ stageIdx: 1, progress: 5, streak: 12, lastDate: Y, created: ago(13), history: [ago(12), Y] })] });
+  await p.evaluate(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); openDetail(S.habits[0].id); });
+  assert.equal(await p.evaluate(() => nfSupported() && nfStandalone()), true);
+  assert.equal(await p.$eval('#dhSub', e => e.textContent), '12 gün seri');
+  assert.equal(await p.$('#detailSheet [data-del]'), null, 'detayda silme yok');
+  assert.equal(await p.$$eval('#detailSheet .heat i', x => x.length), 28, 'yeni alışkanlıkta 2 satır');
+  assert.equal(await p.$eval('#rtWrap .rtpop', e => e.hidden), true);
+  await p.click('[data-rtb]');
+  assert.equal(await p.$eval('#rtWrap .rtpop', e => e.hidden), false);
+  await p.evaluate(() => { rtSet(S.habits[0].id, false, '21:00'); redrawRt(S.habits[0].id, false); });
+  assert.equal(await p.$eval('#dhSub', e => e.textContent), '12 gün seri · hatırlatma 21:00');
+  assert.equal(await p.$eval('[data-rtb]', e => e.classList.contains('on')), true);
+  assert.equal(await p.$eval('#rtWrap .rtpop', e => e.hidden), false, 'menü açık kalır');
+  await p.click('#detailSheet .trk');
+  assert.equal(await p.$eval('#rtWrap .rtpop', e => e.hidden), true, 'dışarı dokununca kapanır');
+  await p.click('[data-edit]');
+  await p.waitForFunction(() => !$('#delBox').hidden);
+  p.once('dialog', d => d.accept());
+  await p.click('#delBtn');
+  await p.waitForFunction(() => S.habits.length === 0);
+  await p.evaluate(() => openAdd());
+  assert.equal(await p.$eval('#delBox', e => e.hidden), true, 'yeni eklemede silme yok');
+  await p.evaluate(() => { closeModal('addModal'); S.habits = [{ ...S.habits[0], id: 'x', name: 'Eski', emoji: '📚', color: COLORS[0], created: addDays(today(), -100), history: [today()], streak: 1, lastDate: today(), stageIdx: 0, progress: 1 }]; openDetail('x'); });
+  assert.equal(await p.$$eval('#detailSheet .heat i', x => x.length), 84, '12 haftada 6 satır');
+  assert.equal(await p.$$eval('#detailSheet .heat i', x => x.findIndex(e => e.classList.contains('now')) >= 70), true, 'bugün son satırda');
   await p.done();
 });
 
@@ -300,7 +329,8 @@ test('grupta hatırlat: yapmamış üyeye günde bir kez, gelen hatırlatma bild
     openGroupDetail('g1grup');
   });
   assert.equal(await p.$$eval('#detailSheet [data-nudge]', x => x.map(b => b.dataset.to).join()), 'u2', 'yalnızca yapmamış diğer üye');
-  assert.deepEqual((await p.$$eval('#detailSheet .lbl', x => x.map(e => e.textContent))).slice(0, 3), ['Senin ilk 12 haftan', 'Senin bölümlerin', 'Sıralama'], 'harita ve bölümler üyelerin üstünde');
+  assert.equal(await p.$$eval('#detailSheet .card .heat + .hsep + .trk', x => x.length), 1, 'harita ve bölümler tek kartta');
+  assert.equal(await p.$eval('#detailSheet .lbl', e => e.textContent), 'Sıralama', 'üyeler kartın altında');
   await p.click('#detailSheet [data-nudge]');
   await p.waitForFunction(() => W.length === 1);
   const [r, d] = await p.evaluate(() => W[0]);

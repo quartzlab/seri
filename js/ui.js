@@ -265,7 +265,7 @@ function openAdd(){
   addSel.emoji='🌱';addSel.color=COLORS[Math.floor(Math.random()*COLORS.length)];
   addSel.kind='solo';addSel.mode='solo';addSel.every=1;addSel.days=[];addSel.steps=[];addSel.inv=[];
   $('#hName').value='';$('#gNick').value=S.nick||S.username||'';
-  $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;
+  $('#addTitle').textContent='Yeni Alışkanlık';$('#kindSeg').hidden=false;$('#stagesInfo').hidden=false;$('#delBox').hidden=true;
   addSel.preset=null;addSel.emoSet=false;sgIdx=0;sgUser=false;
   drawPickers();drawKind();cPop(false);
   openModal('addModal');sgList=SUGS;sgApply(SG0);addSel.auto=true;drawSg();sgHint();
@@ -335,6 +335,7 @@ function openEdit(id){
   Object.assign(addSel,{editId:id,emoji:h.emoji,color:col(h.color),kind:'solo',mode:'solo',steps:(h.steps||[]).map(x=>({...x}))});
   $('#hName').value=h.name;
   $('#addTitle').textContent='Düzenle';$('#kindSeg').hidden=true;$('#stagesInfo').hidden=true;
+  $('#delBox').hidden=false;$('#delBtn').dataset.del=id;
   drawPickers();drawKind();cPop(false);drawSg();
   openModal('addModal');
 }
@@ -389,41 +390,41 @@ function stageRows(h,c){
   return `<div class="trk" style="--c:${c}"><div class="tp">${top}</div><div class="tbar">${bar}</div></div>`;
 }
 /* serinin başlangıcından bu yana geçen gün (haritanın başlığı ve konumu için) */
+/* detay başlığının altı: seri ve varsa hatırlatma saati */
+function dhSub(h){
+  const v=nfSupported()&&nfStandalone()&&!h.mastered&&nf().on&&h.rt;
+  return (h.mastered?'40 günlük seri tamam':per(h)?`${h.streak||0} seans seri`:`${h.streak||0} gün seri`)+(v?` · hatırlatma ${v}`:'');
+}
 function heatAge(h){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
   const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};return Math.max(0,dn(t)-dn(first))}
 function heat(h,c){
   const set=new Set(h.history),t=today();
-  /* serinin ilk günü sol üstte; her sütun serinin bir haftası. 12 haftayı geçince bugün son sütunda kalacak şekilde haftalık kayar */
+  /* serinin ilk günü sol üstte, satır başına 14 gün; 2 satırla başlar, 12 haftada 6 satıra büyür, sonra iki haftada bir kayar */
   const first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
   const dn=k=>{const[y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
-  const el=heatAge(h);
-  const start=el<84?first:addDays(first,7*(Math.floor(el/7)-11));
+  const el=heatAge(h),rows=Math.min(6,Math.max(2,Math.ceil((el+1)/14)));
+  const start=el<84?first:addDays(first,14*(Math.floor(el/14)-5));
   let s='';
-  for(let i=0;i<84;i++){const k=addDays(start,i);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}"></i>`}
+  for(let i=0;i<rows*14;i++){const k=addDays(start,i);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}"></i>`}
   return `<div class="heat" style="--c:${c}">${s}</div>`;
 }
 
 function openDetail(id){
   const h=find(id);if(!h)return;
-  if(!$('#detailModal').classList.contains('open'))noteOpen=null;
+  if(!$('#detailModal').classList.contains('open')){noteOpen=null;rtOpen=false}
   const c=col(h.color),t=today();
-  $('#detailSheet').innerHTML=shead('',`<button class="cap" data-edit="${h.id}">Düzenle</button>`)+`
-    <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>Başlangıç: ${fmtDate(h.created)}</p></div></div>
+  const acts=(h.undo&&h.lastDate===t?`<button class="act" data-undo="${h.id}">Bugünü geri al</button>`:'')+(h.mastered?`<button class="act" data-again="${h.id}">Yeni tura başla</button>`:'');
+  $('#detailSheet').innerHTML=shead('',`<span class="hbtns">${rtBell(h.id,false)}<button class="cap" data-edit="${h.id}">Düzenle</button></span>`)+`
+    <div class="dh"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p id="dhSub">${dhSub(h)}</p></div></div>
     ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için işarete basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
-    <span class="lbl">${heatAge(h)<84?'İlk':'Son'} 12 hafta</span><div class="card">${heat(h,c)}</div>
-    ${per(h)?`<span class="lbl">Sıklık</span><div class="card"><div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div></div>`
-      :`<span class="lbl">Bölümler</span><div class="card">${stageRows(h,c)}</div>`}
-    ${h.mastered?'':rtCard(h.id,false)}
-    <div class="card" style="margin-top:24px">
-      ${h.undo&&h.lastDate===t?`<button class="act" data-undo="${h.id}">Bugünü geri al</button>`:''}
-      ${h.mastered?`<button class="act" data-again="${h.id}">Yeni tura başla</button>`:''}
-      <button class="act red" data-del="${h.id}">Alışkanlığı sil</button>
-    </div>`;
+    <div class="card">${heat(h,c)}<div class="hsep"></div>${per(h)?`<div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div>`:stageRows(h,c)}</div>
+    ${acts?`<div class="card" style="margin-top:24px">${acts}</div>`:''}`;
   openModal('detailModal');
 }
 
 function openGroupDetail(gid){
   const h=groupView(gid);if(!h)return;
+  if(!$('#detailModal').classList.contains('open'))rtOpen=false;
   const t=today(),c=col(h.color),idx=Math.min(h.stageIdx,3),st=STAGES[idx];
   const prog=cum(h),ents=Object.entries(h.members);
   const doneN=ents.filter(([,m])=>m.lastDate===t).length,waitN=ents.length-doneN;
@@ -449,14 +450,12 @@ function openGroupDetail(gid){
       return `<div class="mrow"><span class="rk">${i+1}</span><span class="av2" style="background:${nickColor(m.nick)}">${esc(initial(m.nick))}</span><span class="t">${esc(m.nick)}${u===me?' <span style="color:var(--sec)">(sen)</span>':''}<small>${where}</small></span>${right(u,m)}</div>`;
     }).join('');
   }
-  $('#detailSheet').innerHTML=shead('',`<button class="gbtn" data-share="${gid}" aria-label="Davet et">${IC.share}</button>`)+`
+  $('#detailSheet').innerHTML=shead('',`<span class="hbtns">${rtBell(gid,true)}<button class="gbtn" data-share="${gid}" aria-label="Davet et">${IC.share}</button></span>`)+`
     <div class="dh c"><span class="ico" style="background:${c}33">${emoHTML(h.emoji)}</span><div><h2>${esc(h.name)}</h2><p>${h.shared?'Ortak seri':'Herkes kendi serisi'} · ${ents.length} kişi</p></div></div>
     <div class="card pcard"><span class="ring"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="9"/>${prog?`<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*prog/st.days).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 36 36)"/>`:''}</svg><b>${prog}/${st.days}</b></span>
       <span><span class="pt">${sym(h.mastered?3:idx,h.mastered?'#FFD60A':c,15)}${h.mastered?'40 günlük seri tamam':st.days+' günlük seri'}</span><span class="ps">${ps}</span></span></div>
-    <span class="lbl">Senin ${heatAge(h)<84?'ilk':'son'} 12 haftan</span><div class="card">${heat(h,c)}</div>
-    <span class="lbl">${h.shared?'Grup bölümleri':'Senin bölümlerin'}</span><div class="card">${stageRows(h,c)}</div>
+    <div class="card">${heat(h,c)}<div class="hsep"></div>${stageRows(h,c)}</div>
     <span class="lbl">${h.shared?'Bugün':'Sıralama'}</span><div class="card">${rows}</div>
-    ${h.mastered?'':rtCard(gid,true)}
     ${inviteHTML(gid,h)}
     <div class="card" style="margin-top:24px">
       ${canGUndo(gid)?`<button class="act" data-gundo="${gid}">Bugünü geri al</button>`:''}

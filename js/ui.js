@@ -103,6 +103,11 @@ function rowHTML(h,t){
 /* ---------- adımlar ---------- */
 const steps=h=>!h.group&&h.steps&&h.steps.length?h.steps:null;
 const stK=x=>Math.min(6,Math.max(1,x.k||1));
+/* doz saatleri sıralı (saatsizler sonda); sıradaki doz, saatinden en çok STEP_EARLY dk önce işaretlenebilir (fazladan basmayı önler) */
+const STEP_EARLY=30;
+const stTimes=x=>[...(x.t||[])].sort((a,b)=>!a?1:!b?-1:a<b?-1:a>b?1:0);
+const hmMin=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+function stepWait(x,v){const nt=stTimes(x)[v];if(!nt||v>=stK(x))return '';const d=new Date();return d.getHours()*60+d.getMinutes()<hmMin(nt)-STEP_EARLY?nt:''}
 /* bugünkü doz sayıları {adımId: sayı}; eski kayıt (sd.done) her adımı tamam sayar */
 function stepCnt(h){
   const t=today(),st=steps(h)||[],o={};
@@ -119,10 +124,10 @@ function stepRing(n,k,c){
 function stepCan(h){const t=today();return !!steps(h)&&!h.mastered&&!(sch(h)&&!isSch(h,t))}
 function stepRows(h){
   const c=col(h.color),cn=stepCnt(h),can=stepCan(h),w=h.steps.some(x=>stK(x)>1)?' w':'';
-  return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=(x.t||[])[v];
+  return h.steps.map(x=>{const k=stK(x),v=cn[x.id]||0,on=v>=k,nt=stTimes(x)[v],lk=can&&!on&&stepWait(x,v);
     const mark=on||k===1?`<span class="ck ${on?'on':''}"></span>`:`<span class="cnt">${v}/${k}</span>`;
     const sub=!on&&nt?`<small>${k>1?'Sonraki ':''}${nt}</small>`:'';
-    return `<div class="stp${w} ${on?'done':''} ${can?'':'off'}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}"><button type="button" class="mk" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}">${mark}</button><span class="sn2"><span class="sn">${esc(x.n)}${x.no?`<span class="inf ${noteOpen===x.id?'on':''}" role="button" tabindex="0" data-stinfo="${x.id}" aria-label="${esc(x.n)}: not" aria-expanded="${noteOpen===x.id}">i</span>`:''}</span>${sub}${x.no&&noteOpen===x.id?`<span class="note">${esc(x.no)}</span>`:''}</span></div>`}).join('');
+    return `<div class="stp${w} ${on?'done':''} ${can?'':'off'}${lk?' lk':''}" style="--c:${c};--k:${ink(c)}" data-step="${h.id}|${x.id}"><button type="button" class="mk" ${can?'':'disabled'} aria-label="${esc(x.n)}: ${v}/${k}">${mark}</button><span class="sn2"><span class="sn">${esc(x.n)}${x.no?`<span class="inf ${noteOpen===x.id?'on':''}" role="button" tabindex="0" data-stinfo="${x.id}" aria-label="${esc(x.n)}: not" aria-expanded="${noteOpen===x.id}">i</span>`:''}</span>${sub}${x.no&&noteOpen===x.id?`<span class="note">${esc(x.no)}</span>`:''}</span></div>`}).join('');
 }
 function toggleStep(id,sid,down){
   let h=find(id);const t=today();
@@ -139,6 +144,8 @@ function toggleStep(id,sid,down){
     }
     h.sd={date:t,c};save();render();
   }else{
+    const w=stepWait(x,v);
+    if(w){toast(`Sıradaki doz saat ${w} olunca işaretlenebilir.`);return}
     c[sid]=v+1;h.sd={date:t,c};
     if(stepDoneN(h)>=stepTot(h)&&h.lastDate!==t)check(id);
     else{save();render()}

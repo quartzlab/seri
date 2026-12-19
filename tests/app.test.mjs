@@ -219,7 +219,7 @@ test('belirli günler: seçili olmayan günde işaretlenemez', async () => {
 });
 
 test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
-  const steps = [{ id: 'a', n: 'Antibiyotik', k: 2, t: ['08:00', '20:00'], no: 'Tok karnına' }, { id: 'b', n: 'Vitamin' }];
+  const steps = [{ id: 'a', n: 'Antibiyotik', k: 2, t: ['10:20', '08:00'], no: 'Tok karnına' }, { id: 'b', n: 'Vitamin' }];
   const p = await open({ habits: [H({ name: 'İlaçlar', steps, lastDate: Y, streak: 1, progress: 1 })] });
   const cnt = () => p.evaluate(() => stepDoneN(S.habits[0]) + '/' + stepTot(S.habits[0]));
   await p.click('[data-steps]'); await p.waitForTimeout(250);
@@ -245,6 +245,25 @@ test('adımlar: dozlar, tamamlanma, uzun basmayla geri alma, not', async () => {
   // bildirim özeti saatli adımı taşır
   const st = await p.evaluate(() => notifItems()[0].st);
   assert.deepEqual(st.map(x => [x.id, x.c]), [['a', 1]]);
+  await p.done();
+});
+
+test('doz saati gelmeden işaretlenmez (30 dk erken açılır), saatsiz doz serbest', async () => {
+  const steps = [{ id: 'a', n: 'Flagyl', k: 3, t: ['08:00', '23:00', '10:25'] }, { id: 'b', n: 'Su', k: 2 }];
+  const p = await open({ habits: [H({ name: 'İlaçlar', steps })] });
+  const cnt = () => p.evaluate(() => JSON.stringify(stepCnt(S.habits[0])));
+  await p.click('[data-steps]'); await p.waitForTimeout(250);
+  const mk = s => p.click(`.qpop [data-step$="|${s}"] .mk`);
+  await mk('a'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '{"a":1}', '08:00 dozu geçti');
+  await mk('a'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '{"a":2}', '10:25 dozu 30 dk önceden açık (saat 10:00)');
+  assert.match(await p.$eval('.qpop [data-step$="|a"]', e => e.className), /\blk\b/, 'sıradaki (23:00) kilitli görünür');
+  await mk('a'); await mk('a'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '{"a":2}', '23:00 dozu erken işaretlenmez');
+  assert.match(await p.$eval('.qpop [data-step$="|a"] small', e => e.textContent), /23:00/);
+  await mk('b'); await mk('b'); await p.waitForTimeout(150);
+  assert.equal(await cnt(), '{"a":2,"b":2}', 'saatsiz doz serbest');
   await p.done();
 });
 

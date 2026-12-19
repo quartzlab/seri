@@ -145,7 +145,7 @@ function toggleStep(id,sid,down){
     h.sd={date:t,c};save();render();
   }else{
     const w=stepWait(x,v);
-    if(w){toast(`Sıradaki doz saat ${w} olunca işaretlenebilir.`);return}
+    if(w)return w;
     c[sid]=v+1;h.sd={date:t,c};
     if(stepDoneN(h)>=stepTot(h)&&h.lastDate!==t)check(id);
     else{save();render()}
@@ -501,7 +501,14 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');cl
 
 function stepTap(b,dn){
     const [id,sid]=b.dataset.step.split('|');
-    toggleStep(id,sid,dn);stepRedraw(b,id);
+    const w=toggleStep(id,sid,dn);if(w)return stepWarn(b,w);stepRedraw(b,id);
+}
+/* saati gelmemiş doza dokununca satırda kısa uyarı (bulanık arka plandaki bildirim yerine) */
+function stepWarn(row,w){
+  const s=row.querySelector('.sn2 small');if(!s)return;
+  clearTimeout(row._wt);if(!row._wo)row._wo=s.textContent;
+  s.textContent=`${w} olmadan işaretlenemez`;row.classList.remove('wn');void row.offsetWidth;row.classList.add('wn');
+  row._wt=setTimeout(()=>{s.textContent=row._wo;row._wo=null;row.classList.remove('wn')},2200);
 }
 function stepRedraw(b,id){
     const inQ=!!b.closest('.qpop'),dm=$('#detailModal'),sh=$('#detailSheet');

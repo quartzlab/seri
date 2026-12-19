@@ -82,6 +82,9 @@ button.rmain:active{background:var(--fill2)}
 .stp{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;font-size:17px;width:100%;text-align:left}
 .stp+.stp{border-top:.5px solid var(--sep)}
 .stp.lk .mk{opacity:.4}
+.stp.wn .sn2 small{color:#FF9F0A}
+.stp.wn .mk{animation:shk .35s}
+@keyframes shk{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 .stp .rm{width:22px;height:22px;border-radius:50%;background:#FF453A;display:grid;place-items:center;flex:none;position:relative}
 .stp .rm::before{content:"";width:10px;height:2px;background:#fff;border-radius:1px}
 .stp.add{color:var(--acc)}

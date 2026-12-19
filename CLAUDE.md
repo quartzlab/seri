@@ -88,7 +88,7 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   `''` = saatsiz). Bugünkü doz sayıları `sd` ({date,c:{adımId:sayı}}; eski `sd.done` dizisi de okunur).
   Yalnızca satırdaki işarete (`.mk`) dokununca doz sayılır, uzun basınca bir doz geri alınır; satırın geri kalanı işaretlemez.
   Saatli dozda sıradaki doz, saatinden en çok 30 dk (`STEP_EARLY`) önce işaretlenebilir (fazladan basıp ilacı iki kez
-  almayı önler; `stepWait`, kilitliyken `.stp.lk` soluk ve uyarı); saatler `stTimes` ile sıralı okunur. Saatsiz doz serbest.
+  almayı önler; `stepWait`, kilitliyken `.stp.lk` soluk; dokununca bildirim değil satırda 2 sn turuncu uyarı `stepWarn`); saatler `stTimes` ile sıralı okunur. Saatsiz doz serbest.
   Doz saatleri kaydedilmez, yalnızca günlük sayı.
   Gün, bütün dozlar bitince `check()` ile sayılır; biten günde doz azaltılırsa `undo` anlık görüntüsüne dönülür.
   Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`; satırın sağ kenarına hizalı, geniş ekranda da). Adım ayarı `#stepModal`

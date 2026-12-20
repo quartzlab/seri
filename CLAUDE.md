@@ -94,6 +94,12 @@ Sahibi: Murat (GitHub: quartzlab). Uygulamayı çoğunlukla iPhone'da ana ekrana
   Ana ekranda toplam doz kadar parçalı halka, işaret düğmesi hızlı listeyi açar (`openQuick`; satırın sağ kenarına hizalı, geniş ekranda da). Adım ayarı `#stepModal`
   (`openStep`/`saveStep`). Yardımcılar: `steps`, `stK`, `stepCnt`, `stepDoneN`, `stepTot`, `toggleStep`.
 - Detaydaki harita satır başına 14 gün, serinin ilk gününden başlar (sol üst); 2 satırla başlar, 12 haftada 6 satıra büyür, sonra iki haftada bir kayar.
+- **Geriye dönük düzenleme**: kişisel detayda haritada son 7 günden birine (`RETRO_DAYS`, bugün hariç, belirli günlü seride
+  yalnızca seçili günler) dokununca küçük balon (`hpop`/`hpShow`, `hpDay`): tarih + işaret düğmesi (`data-hdck`); basınca
+  gün eklenir/çıkar (`retroToggle`) ve seri, bölüm, ilerleme, toplam, bozulma `rebuild(h)` ile geçmişten audit/check
+  kurallarıyla yeniden hesaplanır (kırılınca bölüm korunur, ilerleme sıfırlanır). Bugün işaretliyse `undo` anlık görüntüsü de
+  yeni geçmişe göre yenilenir. Grup, biten (`mastered`) ve yeniden tura başlanmış (`rounds`) alışkanlıklarda yok (`canRetro`).
+  "Dün yaptım" kartı önerildi, Murat daha sade bu yolu seçti.
 - Gruplar: "Herkes kendi serisi" (`solo`) ve "Ortak seri" (`shared`, gün herkes yapınca sayılır).
   Grup kurarken arkadaşlar seçilebilir (`drawInv`, `addSel.inv`); kurulunca onlara davet gider (`sendInvites`).
 - **Hatırlat**: grup detayında bugün yapmamış diğer üyelerin yanında zil düğmesi (`.ib`, gönderilince yeşil).

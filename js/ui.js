@@ -412,13 +412,30 @@ function heat(h,c){
   const el=heatAge(h),rows=Math.min(6,Math.max(2,Math.ceil((el+1)/14)));
   const start=el<84?first:addDays(first,14*(Math.floor(el/14)-5));
   let s='';
-  for(let i=0;i<rows*14;i++){const k=addDays(start,i);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}" title="${fmtDate(k)}"></i>`}
-  return `<div class="heat" style="--c:${c}">${s}</div>`;
+  for(let i=0;i<rows*14;i++){const k=addDays(start,i),ed=retroOk(h,k);s+=`<i class="${set.has(k)?'on':''} ${k>t?'fut':''} ${k===t?'now':''}${ed&&k===hpDay?' sel':''}" title="${fmtDate(k)}"${ed?` data-hd="${k}" role="button" aria-label="${fmtDate(k)} düzenle"`:''}></i>`}
+  return `<div class="heat" style="--c:${c}" data-hid="${esc(h.id)}">${s}</div>`;
+}
+/* haritada geçmiş güne dokununca: tarih + işaret düğmesi balonu (son RETRO_DAYS gün) */
+let hpDay=null;
+function hpClose(){hpDay=null;document.querySelectorAll('.hpop').forEach(e=>e.remove());document.querySelectorAll('.heat i.sel').forEach(e=>e.classList.remove('sel'))}
+function hpShow(){
+  document.querySelectorAll('.hpop').forEach(e=>e.remove());
+  const cell=hpDay&&document.querySelector(`#detailSheet [data-hd="${hpDay}"]`);if(!cell){hpDay=null;return}
+  const hm=cell.closest('.heat'),h=find(hm.dataset.hid);if(!h)return;
+  document.querySelectorAll('.heat i.sel').forEach(e=>e.classList.remove('sel'));cell.classList.add('sel');
+  const c=col(h.color),on=h.history.includes(hpDay),card=hm.closest('.card'),[,m,d]=hpDay.split('-').map(Number);
+  const lbl=(hpDay===addDays(today(),-1)?'Dün':TR_GUN[wday(hpDay)])+` · ${d} ${TR_AY[m-1]}`;
+  const p=document.createElement('div');p.className='hpop';p.style.cssText=`--c:${c};--k:${ink(c)}`;
+  p.innerHTML=`<span>${lbl}</span><button type="button" class="hck${on?' on':''}" data-hdck="${esc(h.id)}" aria-label="${lbl}: ${on?'işareti kaldır':'yaptım'}" aria-pressed="${on}">${on?IC.ck:''}</button>`;
+  card.style.position='relative';card.appendChild(p);
+  const r=cell.getBoundingClientRect(),cr=card.getBoundingClientRect(),w=p.offsetWidth;
+  const L=Math.max(10,Math.min(cr.width-w-10,r.left-cr.left+r.width/2-w/2));
+  p.style.left=L+'px';p.style.top=(r.bottom-cr.top+12)+'px';p.style.setProperty('--ax',(r.left-cr.left+r.width/2-L-6)+'px');
 }
 
 function openDetail(id){
   const h=find(id);if(!h)return;
-  if(!$('#detailModal').classList.contains('open')){noteOpen=null;rtOpen=false}
+  if(!$('#detailModal').classList.contains('open')){noteOpen=null;rtOpen=false;hpDay=null}
   const c=col(h.color),t=today();
   const acts=(h.undo&&h.lastDate===t?`<button class="act" data-undo="${h.id}">Bugünü geri al</button>`:'')+(h.mastered?`<button class="act" data-again="${h.id}">Yeni tura başla</button>`:'');
   $('#detailSheet').innerHTML=shead('',`<span class="hbtns">${rtBell(h.id,false)}<button class="cap" data-edit="${h.id}">Düzenle</button></span>`)+`
@@ -426,7 +443,7 @@ function openDetail(id){
     ${steps(h)&&!h.mastered?`<span class="lbl">Adımlar · ${stepDoneN(h)}/${stepTot(h)}</span><div class="card">${stepRows(h)}</div><p class="foot">${stepCan(h)?'Gün, bütün adımlar tamamlanınca sayılır. Bir dozu geri almak için işarete basılı tut.':'Bugün seçili günlerden biri değil.'}</p>`:''}
     <div class="card">${heat(h,c)}<div class="hsep"></div>${per(h)?`<div class="irow"><span>Ne sıklıkla?</span><span style="margin-left:auto;color:var(--sec)">${freqTxt(h)}</span></div><div class="irow"><span>Sonraki seans</span><span style="margin-left:auto;color:${(sch(h)?isSch(h,t):ivLeft(h,t)===0)&&h.lastDate!==t?'#FF9F0A':'var(--sec)'}">${sch(h)?capTR(nextTxt(h,t)):ivLeft(h,t)<0?'İstediğin gün başla':h.lastDate===t?capTR(nextTxt(h,t)):ivLeft(h,t)===0?'Bugün son gün':capTR(nextTxt(h,t))}</span></div>`:stageRows(h,c)}</div>
     ${acts?`<div class="card" style="margin-top:24px">${acts}</div>`:''}`;
-  openModal('detailModal');
+  openModal('detailModal');hpShow();
 }
 
 function openGroupDetail(gid){

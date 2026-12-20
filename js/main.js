@@ -5,6 +5,9 @@ document.addEventListener('click',e=>{
   let b;
   if(!t.closest('#cPop')&&!$('#cPop').hidden&&!t.closest('#cBtn'))cPop(false);
   if(t.closest('#cBtn'))return cPop($('#cPop').hidden);
+  if(hpDay&&!t.closest('.hpop')&&!t.closest('[data-hd]'))hpClose();
+  if(b=t.closest('[data-hd]')){if(hpDay===b.dataset.hd)hpClose();else{hpDay=b.dataset.hd;hpShow()}return}
+  if(b=t.closest('[data-hdck]')){const sh=$('#detailSheet'),y=sh.scrollTop;retroToggle(b.dataset.hdck,hpDay);openDetail(b.dataset.hdck);sh.scrollTop=y;render();return}
   if(rtOpen&&!t.closest('#rtWrap')){rtOpen=false;const p=$('#rtWrap .rtpop');if(p)p.hidden=true}
   if(b=t.closest('[data-rtb]')){rtOpen=!rtOpen;b.setAttribute('aria-expanded',rtOpen);$('#rtWrap .rtpop').hidden=!rtOpen;return}
   if(b=t.closest('[data-stinfo]')){

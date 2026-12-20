@@ -275,6 +275,13 @@ button.frow{width:100%;text-align:left}
 .heat i{aspect-ratio:1;border-radius:4px;background:var(--fill2)}
 .heat i.on{background:var(--c)}
 .heat i.fut{opacity:.35}
+.heat i[data-hd]{cursor:pointer}
+.heat i.sel{box-shadow:0 0 0 2px var(--sheetcard),0 0 0 3.5px var(--c)}
+.hpop{position:absolute;z-index:6;background:color-mix(in srgb,var(--sheetcard) 90%,var(--label) 10%);border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:15px;animation:qp .18s}
+.hpop::after{content:"";position:absolute;top:-5px;left:var(--ax);width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px;z-index:-1}
+.hck{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--c);display:grid;place-items:center;color:var(--k);transition:background .2s}
+.hck.on{background:var(--c)}
+.hck svg{width:15px;height:15px}
 .heat i.now{box-shadow:0 0 0 2px var(--sheetcard),0 0 0 3.5px var(--label)}
 .act{display:block;width:100%;min-height:52px;padding:0 16px;font-size:17px;color:var(--acc);position:relative}
 .act.red{color:var(--red)}

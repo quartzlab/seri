@@ -104,6 +104,39 @@ const dayLbl=(k,t)=>{const l=dnum(k)-dnum(t);return l===0?'bugün':l===1?'yarın
 const capTR=s=>s?s[0].toLocaleUpperCase('tr')+s.slice(1):s;
 const nextTxt=(h,t)=>{if(sch(h))return dayLbl(schNext(h,t,h.lastDate!==t),t);const l=ivLeft(h,t),d=ivDue(h);if(l<0)return '';if(l===0)return 'bugün';if(l===1)return 'yarın';const[y,m,dd]=d.split('-').map(Number);return TR_GUN[new Date(y,m-1,dd).getDay()]};
 
+/* ---------- geriye dönük düzenleme: seri, bölüm ve sayılar geçmişten yeniden hesaplanır ---------- */
+const RETRO_DAYS=7;
+const canRetro=h=>!h.group&&!h.mastered&&!(h.rounds>0);
+function retroOk(h,k){const t=today(),first=[h.created,...(h.history||[])].filter(Boolean).sort()[0]||t;
+  return canRetro(h)&&k<t&&k>=addDays(t,-RETRO_DAYS)&&k>=first&&!(sch(h)&&!isSch(h,k))}
+function rebuild(h){
+  const t=today(),y=addDays(t,-1),hs=[...new Set(h.history||[])].sort();
+  let st=0,best=0,br=0,prev=null,idx=0,p=0;
+  const brk=()=>{if(st>0||p>0)br++;st=0;p=0};
+  for(const d of hs){
+    if(prev&&(per(h)?(sch(h)?schNext(h,prev)<d:dnum(d)-dnum(prev)>h.every):addDays(prev,1)<d))brk();
+    st++;best=Math.max(best,st);
+    if(!per(h)){p++;const o={stageIdx:idx,progress:p};stageUp(o);idx=o.stageIdx;p=o.progress}
+    prev=d;
+  }
+  if(prev&&(per(h)?(sch(h)?schNext(h,prev)<t:addDays(prev,h.every)<t):prev<y)){if(per(h)){if(st>0)br++;st=0}else{if(p>0)br++;st=0;p=0}}
+  Object.assign(h,{history:hs,streak:st,best:Math.max(h.best||0,best),total:hs.length,breaks:br,lastDate:prev||null});
+  if(!per(h))Object.assign(h,{stageIdx:idx,progress:p});
+}
+function retroToggle(id,k){
+  const h=find(id);if(!h||!retroOk(h,k))return;
+  const on=h.history.includes(k);
+  h.history=on?h.history.filter(d=>d!==k):[...h.history,k];
+  rebuild(h);
+  /* bugün işaretliyse "Bugünü geri al" yeni geçmişe göre dönsün */
+  if(h.undo&&h.undo.date===today()&&h.lastDate===today()){
+    const old=JSON.parse(h.undo.snap),{undo,...c}=JSON.parse(JSON.stringify(h));
+    c.history=c.history.filter(d=>d!==today());rebuild(c);c.sd=old.sd;
+    h.undo.snap=JSON.stringify(c);
+  }
+  save();
+}
+
 /* ---------- yerel: gün atlandıysa seriyi kır ---------- */
 function audit(){
   const y=addDays(today(),-1);const broken=[];

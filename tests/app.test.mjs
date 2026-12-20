@@ -267,6 +267,43 @@ test('doz saati gelmeden işaretlenmez (30 dk erken açılır), saatsiz doz serb
   await p.done();
 });
 
+test('haritada geçmiş güne dokununca geriye dönük işaretleme: seri ve bölüm yeniden hesaplanır', async () => {
+  const hist = Array.from({ length: 9 }, (_, i) => ago(10 - i)); // 9 gün, son ago(2): dün unutuldu
+  const p = await open({ habits: [H({ id: 'ilac', created: ago(10), history: hist, lastDate: ago(2), stageIdx: 1, progress: 2, streak: 9, total: 9 })] });
+  let h = await habit(p);
+  assert.equal(h.streak, 0); assert.equal(h.progress, 0, 'açılışta seri bozuldu');
+  await p.evaluate(() => openDetail('ilac'));
+  const eds = await p.$$eval('#detailSheet [data-hd]', x => x.map(e => e.dataset.hd));
+  assert.deepEqual(eds, Array.from({ length: 7 }, (_, i) => ago(7 - i)), 'yalnızca son 7 gün, bugün hariç');
+  await p.click(`[data-hd="${Y}"]`);
+  assert.match(await p.$eval('.hpop', e => e.textContent), /^Dün · 9 Aralık/);
+  await p.click('[data-hdck]');
+  h = await habit(p);
+  assert.equal(h.streak, 10); assert.equal(h.stageIdx, 1); assert.equal(h.progress, 3); assert.equal(h.lastDate, Y); assert.equal(h.total, 10);
+  assert.match(await p.$eval('#detailSheet .trk .tp b', e => e.textContent), /^10\/14/);
+  assert.equal(await p.$eval('.hpop .hck', e => e.classList.contains('on')), true, 'balon açık kalır, işaretli görünür');
+  // bugünü işaretle, sonra 2 gün önceyi kaldır → seri yalnızca dün+bugün; bugünü geri al yeni geçmişe döner
+  await p.evaluate(() => { closeModal('detailModal'); check('ilac'); openDetail('ilac'); });
+  await p.click(`[data-hd="${ago(2)}"]`); await p.click('[data-hdck]');
+  h = await habit(p);
+  assert.equal(h.streak, 2); assert.equal(h.progress, 2); assert.equal(h.stageIdx, 1, 'kırılınca bölüm korunur, ilerleme sıfırlanır');
+  await p.click('#detailSheet .dh');
+  assert.equal(await p.$('.hpop'), null, 'dışarı dokununca kapanır');
+  await p.evaluate(() => undoCheck('ilac'));
+  h = await habit(p);
+  assert.equal(h.streak, 1); assert.equal(h.lastDate, Y); assert.equal(h.history.includes(ago(2)), false);
+  await p.done();
+});
+
+test('geriye dönük işaretleme aralıklı seride seansları yeniden sayar', async () => {
+  const p = await open({ habits: [H({ id: 'iv', every: 2, created: ago(8), history: [ago(8), ago(6), ago(3)], lastDate: ago(3), streak: 1, total: 3 })] });
+  assert.equal((await habit(p)).streak, 0, 'süre doldu');
+  await p.evaluate(() => retroToggle('iv', addDays(today(), -1)));
+  const h = await habit(p);
+  assert.equal(h.streak, 2, '6→3 arası 3 gün seriyi kırar, 3→1 sayılır'); assert.equal(h.total, 4);
+  await p.done();
+});
+
 test('adım listesi masaüstünde satırın hizasında açılır', async () => {
   const p = await open({ habits: [H({ steps: [{ id: 'a', n: 'Bir' }, { id: 'b', n: 'İki' }] })] }, { desk: true });
   await p.click('[data-steps]'); await p.waitForTimeout(300);
